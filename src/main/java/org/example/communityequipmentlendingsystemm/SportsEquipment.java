@@ -28,7 +28,7 @@ public class SportsEquipment extends Equipment /*implements Borrowable*/ {
 
     public void setRecommendedAge(int recommendedAge) throws InvalidInputException {
         if(recommendedAge < 1 || recommendedAge > 100){
-            throw new InvalidInputException("RecommendedAge must be between 18 and 100");
+            throw new InvalidInputException("RecommendedAge must be between 1 and 100");
         }
         this.recommendedAge = recommendedAge;
     }

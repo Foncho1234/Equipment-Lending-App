@@ -11,6 +11,9 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
+import java.util.Optional;
+
+
 public class MainApp extends Application {
     private Button dashboardButton;
     private Button equipmentManageButton;
@@ -27,6 +30,11 @@ public class MainApp extends Application {
     private TableColumn<Equipment, Integer> rentalDaysColumn;
     private TableColumn<Equipment, Double> rateColumn;
     private VBox equipmentDetailsPanel;
+    private Button addEquipmentButton;
+    private Button editEquipmentButton;
+    private Button deleteEquipmentButton;
+    private HBox equipmentActions;
+
 
     @Override
     public void start(Stage stage) {
@@ -192,6 +200,382 @@ public class MainApp extends Application {
 
         //TABLES
         //EQUIPMENT TABLE
+        addEquipmentButton = new Button("Add Equipment");
+        editEquipmentButton = new Button("Edit Equipment");
+        deleteEquipmentButton = new Button("Delete Equipment");
+        equipmentActions = new HBox(10, addEquipmentButton,
+                editEquipmentButton, deleteEquipmentButton);
+        equipmentActions.setAlignment(Pos.CENTER_RIGHT);
+        equipmentActions.getStyleClass().add("add-button");
+        addEquipmentButton.setOnAction(event -> {
+            Stage addEquipmentStage = new Stage();
+
+            addEquipmentStage.setTitle("Add New Equipment");
+            addEquipmentStage.setWidth(500);
+            addEquipmentStage.setHeight(600);
+            VBox formLayout = new VBox(15);
+            formLayout.setPadding(new Insets(20));
+
+            VBox specificFields = new VBox(10);
+
+            Label formTitle = new Label("Register New Equipment");
+            formTitle.getStyleClass().add("screen-title");
+            formLayout.getChildren().add(formTitle);
+
+            Label equipNameLabel = new Label("Equipment Name");
+            TextField equipNameField = new TextField();
+            equipNameField.setPromptText("Enter equipment name");
+
+            Label purchasePriceLabel = new Label("Purchase Price (CAD)");
+            TextField purchasePriceField = new TextField();
+            purchasePriceField.setPromptText("Enter purchase price");
+
+            Label rentalDaysLabel = new Label("Rental Days");
+            TextField rentalDaysField = new TextField();
+            rentalDaysField.setPromptText("Enter rental days");
+
+            Label rentalRateLabel = new Label("Rental Rate %");
+            TextField rentalRateField = new TextField();
+            rentalRateField.setPromptText("Enter rental rate");
+
+            CheckBox availabilityBox = new CheckBox("Available");
+
+            ComboBox<String> equipmentComboBox = new ComboBox<>();
+            equipmentComboBox.getItems().addAll("Electronic Equipment",
+                    "Sports Equipment");
+            equipmentComboBox.setPromptText("Select Equipment Type");
+            formLayout.getChildren().add(equipmentComboBox);
+
+            formLayout.getChildren().addAll(
+                    equipNameLabel, equipNameField,
+                    purchasePriceLabel, purchasePriceField,
+                    rentalDaysLabel, rentalDaysField,
+                    rentalRateLabel, rentalRateField,
+                    availabilityBox
+            );
+            formLayout.getChildren().add(specificFields);
+
+            Button saveButton = new Button("Save Equipment");
+            Button cancelButton = new Button("Cancel");
+
+            //CANCEL BUTTON HANDLER
+            cancelButton.setOnAction(cancelEvent -> {
+                addEquipmentStage.close();
+            });
+
+            //Electronic equipment controls
+            TextField powerField = new TextField();
+            CheckBox warrantyBox = new CheckBox("Has Warranty");
+
+            // Sports equipment controls
+            TextField sportsCategoryField = new TextField();
+            TextField ageField = new TextField();
+
+            equipmentComboBox.setOnAction(e -> {
+                String selectedType = equipmentComboBox.getValue();
+                specificFields.getChildren().clear();
+                if (selectedType.equals("Electronic Equipment")) {
+                    Label powerLabel = new Label("Power Rating");
+
+                    powerField.setPromptText("Enter power rating " );
+                    specificFields.getChildren().addAll(powerLabel,
+                            powerField, warrantyBox);
+                } else if (selectedType.equals("Sports Equipment")) {
+                    Label sportsCategoryLabel = new Label("Sports Category");
+
+                    sportsCategoryField.setPromptText("Enter sports category");
+                    Label ageLabel = new Label("Recommended Age");
+                    ageField.setPromptText("Enter age");
+                    specificFields.getChildren().addAll(sportsCategoryLabel,
+                            sportsCategoryField, ageLabel, ageField);
+                }
+            });
+            //SAVE BUTTON HANDLER
+            saveButton.setOnAction(saveEvent -> {
+                try {
+                    // Retrieve common field values
+                    String name = equipNameField.getText().trim();
+                    double purchasePrice = Double.parseDouble(
+                            purchasePriceField.getText().trim());
+                    int rentalDays = Integer.parseInt(rentalDaysField.
+                            getText().trim());
+                    double rate = Double.parseDouble(
+                            rentalRateField.getText().trim()) / 100;
+                    boolean available = availabilityBox.isSelected();
+
+                    // Retrieve equipment-specific values
+                    String selectedType = equipmentComboBox.getValue();
+                    Equipment newEquipment = null;
+                    if("Electronic Equipment".equals(selectedType)) {
+                        double powerRating = Double.parseDouble(powerField.getText().trim());
+                        boolean warranty = warrantyBox.isSelected();
+                        //Create Electronic Equipment object
+                        newEquipment = new ElectronicEquipment(
+                                name, purchasePrice, available, rate,
+                                rentalDays, powerRating, warranty);
+                    } else if("Sports Equipment".equals(selectedType)) {
+                        String sportsCategory = sportsCategoryField.getText().trim();
+
+                        int recommendedAge = Integer.parseInt(
+                                ageField.getText().trim());
+                        //Create Sport Equipment Object
+                        newEquipment = new SportsEquipment(
+                                name, purchasePrice, available, rentalDays,
+                                rate, sportsCategory, recommendedAge
+                        );
+
+                    }
+                    // Add equipment to equipmentList
+                    if(newEquipment != null){
+                        equipmentList.add(newEquipment);
+                        // Close the form
+                        addEquipmentStage.close();
+                    }
+                } catch (InvalidInputException e) {
+                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.setTitle("Invalid Equipment Details");
+                    alert.setHeaderText("Equipment validation failed");
+                    alert.setContentText(e.getMessage());
+                    alert.showAndWait();
+                } catch (NumberFormatException e) {
+                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.setTitle("Invalid Number");
+                    alert.setHeaderText("Please check your numeric entries");
+                    alert.setContentText(
+                            "One or more fields contain invalid numeric values.\n\n" +
+                                    "Please check the following fields:\n" +
+                                    "- Purchase Price\n" +
+                                    "- Rental Days\n" +
+                                    "- Rental Rate\n" +
+                                    "- Power Rating (Electronic Equipment)\n" +
+                                    "- Recommended Age (Sports Equipment)"
+                    );
+                    alert.showAndWait();
+                }
+            });
+
+            HBox buttonBox = new HBox(10);
+            buttonBox.getChildren().addAll(saveButton, cancelButton);
+            formLayout.getChildren().add(buttonBox);
+
+
+
+            ScrollPane scrollPane = new ScrollPane(formLayout);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+            Scene formScene = new Scene(scrollPane);
+            formScene.getStylesheets().add(getClass()
+                    .getResource("/css/style.css").toExternalForm());
+            addEquipmentStage.setScene(formScene);
+            addEquipmentStage.show();
+        });
+        editEquipmentButton.setOnAction(event -> {
+            Equipment selectedEquipment =
+                    equipmentTable.getSelectionModel().getSelectedItem();
+
+            if (selectedEquipment != null) {
+
+                Stage editEquipmentStage = new Stage();
+                editEquipmentStage.setTitle("Edit Equipment");
+                editEquipmentStage.setWidth(500);
+                editEquipmentStage.setHeight(600);
+
+                Label nameLabel = new Label("Equipment Name");
+                TextField nameField = new TextField();
+                nameField.setText(selectedEquipment.getName());
+
+                Label purchasePriceLabel = new Label("Purchase Price");
+                TextField purchasePriceField = new TextField();
+                purchasePriceField.setText(
+                        String.valueOf(selectedEquipment.getPurchasePrice()));
+
+                Label rentalDaysLabel = new Label("Rental Days");
+                TextField rentalDaysField = new TextField();
+                rentalDaysField.setText(
+                        String.valueOf(selectedEquipment.getRentalDays()));
+
+                Label rentalRateLabel = new Label("Rental Rate");
+                TextField rentalRateField = new TextField();
+                rentalRateField.setText(
+                        String.valueOf(selectedEquipment.getRate() * 100));
+
+                CheckBox availableCheckBox = new CheckBox("Available");
+                availableCheckBox.setSelected(selectedEquipment.isAvailable());
+
+                VBox editFormLayout = new VBox(15);
+                editFormLayout.setPadding(new Insets(20));
+
+                Label editFormTitle =
+                        new Label("Update Equipment Details");
+                editFormTitle.getStyleClass().add("screen-title");
+
+                VBox specificFields = new VBox(10);
+
+                // Create each control only once.
+                TextField powerField = new TextField();
+                CheckBox warrantyCheckBox =
+                        new CheckBox("Has Warranty");
+
+                TextField sportsCategoryField = new TextField();
+                TextField ageField = new TextField();
+
+                if (selectedEquipment instanceof ElectronicEquipment) {
+
+                    ElectronicEquipment electronic =
+                            (ElectronicEquipment) selectedEquipment;
+
+                    Label powerLabel = new Label("Power Rating");
+
+                    powerField.setText(
+                            String.valueOf(electronic.getPowerRating()));
+
+                    warrantyCheckBox.setSelected(
+                            electronic.isWarranty());
+
+                    specificFields.getChildren().addAll(
+                            powerLabel, powerField, warrantyCheckBox);
+
+                } else if (selectedEquipment instanceof SportsEquipment) {
+
+                    SportsEquipment sports =
+                            (SportsEquipment) selectedEquipment;
+
+                    Label sportsLabel = new Label("Sports Category");
+
+                    sportsCategoryField.setText(
+                            sports.getSportsCategory());
+
+                    Label ageLabel = new Label("Recommended Age");
+
+                    ageField.setText(
+                            String.valueOf(sports.getRecommendedAge()));
+
+                    specificFields.getChildren().addAll(
+                            sportsLabel, sportsCategoryField,
+                            ageLabel, ageField);
+                }
+
+                Button saveButton = new Button("Save Equipment");
+                Button cancelButton = new Button("Cancel");
+
+                HBox editFormButtons = new HBox(10);
+                editFormButtons.setAlignment(Pos.CENTER_RIGHT);
+                editFormButtons.getChildren().addAll(
+                        saveButton, cancelButton);
+
+                editFormLayout.getChildren().addAll(
+                        editFormTitle,
+                        nameLabel, nameField,
+                        purchasePriceLabel, purchasePriceField,
+                        rentalDaysLabel, rentalDaysField,
+                        rentalRateLabel, rentalRateField,
+                        availableCheckBox, specificFields,
+                        editFormButtons);
+
+                // Save button
+                saveButton.setOnAction(e -> {
+                    try {
+
+                        String name = nameField.getText().trim();
+
+                        double purchasePrice = Double.parseDouble(
+                                purchasePriceField.getText().trim());
+
+                        int rentalDays = Integer.parseInt(
+                                rentalDaysField.getText().trim());
+
+                        double rate = Double.parseDouble(
+                                rentalRateField.getText().trim()) / 100;
+
+                        boolean available =
+                                availableCheckBox.isSelected();
+                        // Update common properties
+                        selectedEquipment.setName(name);
+                        selectedEquipment.setPurchasePrice(purchasePrice);
+                        selectedEquipment.setRentalDays(rentalDays);
+                        selectedEquipment.setRate(rate);
+                        selectedEquipment.setAvailable(available);
+
+                        if (selectedEquipment instanceof ElectronicEquipment) {
+                            ElectronicEquipment electronic =
+                                    (ElectronicEquipment) selectedEquipment;
+                            double powerRating = Double.parseDouble(
+                                    powerField.getText().trim());
+
+                            boolean warranty =
+                                    warrantyCheckBox.isSelected();
+                            electronic.setPowerRating(powerRating);
+                            electronic.setWarranty(warranty);
+
+                        } else if (selectedEquipment instanceof SportsEquipment) {
+                            SportsEquipment sports =
+                                    (SportsEquipment) selectedEquipment;
+                            String sportsCategory =
+                                    sportsCategoryField.getText().trim();
+
+                            int recommendedAge = Integer.parseInt(
+                                    ageField.getText().trim());
+                            sports.setSportsCategory(sportsCategory);
+                            sports.setRecommendedAge(recommendedAge);
+                        }
+                        equipmentTable.refresh();
+                        equipmentTable.getSelectionModel()
+                                .select(selectedEquipment);
+                        displayEquipmentDetails(selectedEquipment);
+                        editEquipmentStage.close();
+
+                    }  catch (InvalidInputException ex) {
+
+                        Alert alert = new Alert(Alert.AlertType.ERROR);
+                        alert.setTitle("Invalid Equipment Details");
+                        alert.setHeaderText("Equipment validation failed");
+                        alert.setContentText(ex.getMessage());
+                        alert.showAndWait();
+
+                    } catch (NumberFormatException ex) {
+
+                        Alert alert = new Alert(Alert.AlertType.ERROR);
+                        alert.setTitle("Invalid Number");
+                        alert.setHeaderText("Please check your numeric entries");
+                        alert.setContentText(
+                                "Please enter valid numeric values."
+                        );
+                        alert.showAndWait();
+                    }
+                });
+
+                // Cancel button
+                cancelButton.setOnAction(e ->
+                        editEquipmentStage.close());
+
+                ScrollPane scrollPane = new ScrollPane(editFormLayout);
+                scrollPane.setFitToWidth(true);
+                scrollPane.setVbarPolicy(
+                        ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+                Scene editScene = new Scene(scrollPane);
+
+                editScene.getStylesheets().add(
+                        getClass().getResource("/css/style.css")
+                                .toExternalForm());
+
+                editEquipmentStage.setScene(editScene);
+                editEquipmentStage.show();
+
+            } else {
+
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("No Equipment Selected");
+                alert.setHeaderText("Please select an equipment item");
+                alert.setContentText(
+                        "Select an equipment item from the table before editing."
+                );
+                alert.showAndWait();
+            }
+        });
+        deleteEquipmentButton.setOnAction(event -> deleteEquipment());
+
         equipmentTable = new TableView<>();
         equipmentList = FXCollections.observableArrayList();
         equipmentTable.setItems(equipmentList);
@@ -275,48 +659,15 @@ public class MainApp extends Application {
         equipmentDetailsPanel.getChildren().add(detailsMessage);
 
         equipmentScreen.getChildren().addAll(
-                equipmentTable, equipmentDetailsPanel);
+                equipmentActions, equipmentTable, equipmentDetailsPanel);
+
         equipmentTable.getSelectionModel()
                 .selectedItemProperty()
-                .addListener((
-                        observable, oldValue, newValue) -> {
+                .addListener((observable, oldValue, newValue) -> {
                     if (newValue != null) {
-                        equipmentDetailsPanel.getChildren().clear();
-                        Label details = new Label("Equipment Details");
-                        details.getStyleClass().add("details");
-                        Label nameLabel = new Label("Name: " + newValue.getName());
-                        Label idLabel = new Label("Equipment ID: " + newValue.getEquipmentId());
-                        Label priceLabel = new Label(String.format("Purchase Price: $%.2f", newValue.getPurchasePrice()));
-                        Label rateLabel = new Label(String.format("Rate: %.2f%%", newValue.getRate() * 100));
-                        Label rentalDaysLabel = new Label(String.format("Rental Days: %d", newValue.getRentalDays()));
-                        String statusText = newValue.isAvailable() ? "Available" : "Unavailable";
-                        Label availabilityLabel = new Label("Availability: "  + statusText);
-                        equipmentDetailsPanel.getChildren().addAll(details,
-                                nameLabel, idLabel, priceLabel, rateLabel, rentalDaysLabel, availabilityLabel
-                        );
-                        if (newValue instanceof ElectronicEquipment) {
-                            ElectronicEquipment electronic = (ElectronicEquipment) newValue;
-                            Label powerLabel = new Label(String.format("Power Rating: %.2f" , electronic.getPowerRating()));
-                            Label warrantyLabel = new Label(
-                                    "Warranty: " + (electronic.isWarranty() ? "Yes" : "No"));
-                            equipmentDetailsPanel.getChildren().addAll(
-                                    powerLabel, warrantyLabel
-                            );
-                        } else if (newValue instanceof SportsEquipment) {
-                            SportsEquipment sport = (SportsEquipment) newValue;
-                            Label categoryLabel = new Label(
-                                    "Sports Category: " + sport.getSportsCategory()
-                            );
-                            Label ageLabel = new Label(
-                                    "Recommended Age: " + sport.getRecommendedAge()
-                            );
-                            equipmentDetailsPanel.getChildren().addAll(
-                                    categoryLabel, ageLabel
-                            );
-                        }
+                        displayEquipmentDetails(newValue);
                     }
                 });
-
         root.setLeft(sidebar);
         Scene scene = new Scene(root);
         scene.getStylesheets().add(getClass().
@@ -355,6 +706,115 @@ public class MainApp extends Application {
                 3, 0.02, "Team Sport", 1
         );
         equipmentList.add(football);
+    }
+    private void displayEquipmentDetails(Equipment equipment) {
+
+        equipmentDetailsPanel.getChildren().clear();
+
+        Label details = new Label("Equipment Details");
+        details.getStyleClass().add("details");
+
+        Label nameLabel = new Label("Name: " + equipment.getName());
+
+        Label idLabel = new Label(
+                "Equipment ID: " + equipment.getEquipmentId());
+
+        Label priceLabel = new Label(String.format(
+                "Purchase Price: $%.2f", equipment.getPurchasePrice()));
+
+        Label rateLabel = new Label(String.format(
+                "Rate: %.2f%%", equipment.getRate() * 100));
+
+        Label rentalDaysLabel = new Label(String.format(
+                "Rental Days: %d", equipment.getRentalDays()));
+
+        String statusText = equipment.isAvailable()
+                ? "Available" : "Unavailable";
+
+        Label availabilityLabel = new Label(
+                "Availability: " + statusText);
+
+        equipmentDetailsPanel.getChildren().addAll(
+                details,
+                nameLabel,
+                idLabel,
+                priceLabel,
+                rateLabel,
+                rentalDaysLabel,
+                availabilityLabel
+        );
+
+        if (equipment instanceof ElectronicEquipment) {
+
+            ElectronicEquipment electronic =
+                    (ElectronicEquipment) equipment;
+
+            Label powerLabel = new Label(String.format(
+                    "Power Rating: %.2f", electronic.getPowerRating()));
+
+            Label warrantyLabel = new Label(
+                    "Warranty: " + (electronic.isWarranty() ? "Yes" : "No"));
+
+            equipmentDetailsPanel.getChildren().addAll(
+                    powerLabel, warrantyLabel);
+
+        } else if (equipment instanceof SportsEquipment) {
+
+            SportsEquipment sport = (SportsEquipment) equipment;
+
+            Label categoryLabel = new Label(
+                    "Sports Category: " + sport.getSportsCategory());
+
+            Label ageLabel = new Label(
+                    "Recommended Age: " + sport.getRecommendedAge());
+
+            equipmentDetailsPanel.getChildren().addAll(
+                    categoryLabel, ageLabel);
+        }
+    }
+    private void deleteEquipment() {
+        Equipment selectedEquipment =
+                equipmentTable.getSelectionModel().getSelectedItem();
+
+        if (selectedEquipment == null) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("No Equipment Selected");
+            alert.setHeaderText("Please select an equipment item");
+            alert.setContentText(
+                    "Select an equipment item from the table before deleting."
+            );
+            alert.showAndWait();
+            return;
+        }
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Confirm Deletion");
+        confirmation.setHeaderText("Delete Equipment");
+        confirmation.setContentText(
+                "Are you sure you want to delete "
+                + selectedEquipment.getName() + "?"
+        );
+        Optional<ButtonType> result = confirmation.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            equipmentList.remove(selectedEquipment);
+
+            equipmentTable.refresh();
+
+            equipmentDetailsPanel.getChildren().clear();
+            equipmentDetailsPanel.getChildren().add(
+                    new Label("Select equipment to view details.")
+            );
+        }
+        Alert success = new Alert(Alert.AlertType.INFORMATION);
+
+        success.setTitle("Deletion Successful");
+        success.setHeaderText("Equipment Deleted");
+
+        success.setContentText(
+                selectedEquipment.getName()
+                        + " has been successfully deleted."
+        );
+
+        success.showAndWait();
     }
 
     public static void main(String[] args) {

@@ -76,3 +76,15 @@
     -fx-border-radius: 8px;
     -fx-border-width: 1px;
 }
+.add-button {
+    -fx-background-color: #3498DB;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 18px;
+    -fx-background-radius: 5px;
+    -fx-cursor: hand;
+}
+
+.add-button:hover {
+    -fx-background-color: #2980B9;
+}
