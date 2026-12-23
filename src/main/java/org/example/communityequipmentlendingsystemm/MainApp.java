@@ -359,6 +359,8 @@ public class MainApp extends Application {
         //Button Handlers
         addBorrowerButton.setOnAction(event ->
             addBorrower());
+        editBorrowerButton.setOnAction(event ->
+                editBorrower());
 
         // Create button toolbar
         HBox borrowerActions = new HBox(10);
@@ -472,6 +474,84 @@ public class MainApp extends Application {
                .getResource("/css/style.css").toExternalForm());
        addBorrowerStage.setScene(scene);
        addBorrowerStage.showAndWait();
+    }
+    private void editBorrower(){
+        Borrower selectedBorrower = borrowerTable
+                .getSelectionModel().getSelectedItem();
+        if(selectedBorrower != null){
+            Stage editBorrowerStage = new Stage();
+            editBorrowerStage.setTitle("Edit Borrower");
+            editBorrowerStage.setWidth(400);
+            editBorrowerStage.setHeight(300);
+
+            Label fullNameLabel = new Label("Full Name");
+            TextField fullNameField = new TextField();
+            fullNameField.setText(selectedBorrower.getFullName());
+
+            Label phoneNumberLabel = new Label("Phone Number");
+            TextField phoneNumberField = new TextField();
+            phoneNumberField.setText(selectedBorrower.getPhoneNumber());
+
+            VBox editFormLayout = new VBox(15);
+            editFormLayout.setPadding(new Insets(20));
+
+            Label editFormTitle =
+                    new Label("Update Borrower Details");
+            editFormTitle.getStyleClass().add("screen-title");
+
+            HBox editFormButtons = new HBox(10);
+            Button saveButton= new Button("Save Changes");
+            Button cancelButton = new Button("Cancel");
+
+            editFormButtons.setAlignment(Pos.CENTER_RIGHT);
+            editFormButtons.getChildren().addAll(
+                    saveButton, cancelButton);
+
+            editFormLayout.getChildren().addAll(
+                    editFormTitle,
+                    fullNameLabel, fullNameField,
+                    phoneNumberLabel, phoneNumberField,
+                    editFormButtons);
+
+            saveButton.setOnAction(event -> {
+                try{
+                    String name = fullNameField.getText().trim();
+                    String phoneNumber = phoneNumberField.getText().trim();
+                    selectedBorrower.setFullName(name);
+                    selectedBorrower.setPhoneNumber(phoneNumber);
+
+                    borrowerTable.refresh();
+                    borrowerTable.getSelectionModel()
+                            .select(selectedBorrower);
+
+                    editBorrowerStage.close();
+                }catch(InvalidInputException e){
+                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.setTitle("Invalid Input");
+                    alert.setHeaderText("Unable to Edit Borrower");
+                    alert.setContentText(e.getMessage());
+                    alert.showAndWait();
+                }
+            });
+
+            cancelButton.setOnAction(event -> editBorrowerStage.close());
+
+            Scene editFormScene = new Scene(editFormLayout);
+            editFormScene.getStylesheets().add(
+                    getClass().getResource("/css/style.css")
+                            .toExternalForm());
+            editBorrowerStage.setScene(editFormScene);
+            editBorrowerStage.showAndWait();
+
+
+        }else {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("No Borrower Selected");
+            alert.setHeaderText("Please select borrower");
+            alert.setContentText(
+                    "Select a borrower from the table before editing.");
+            alert.showAndWait();
+        }
     }
 
     private void createLoanScreen() {
