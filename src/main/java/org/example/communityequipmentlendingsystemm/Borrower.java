@@ -11,8 +11,10 @@ public class Borrower {
         fullName.isBlank() || phoneNumber.isBlank()){
             throw new InvalidInputException();
         }
-        this.fullName = fullName;
-        this.phoneNumber = phoneNumber;
+        setFullName(fullName);
+        //this.fullName = fullName;
+        setPhoneNumber(phoneNumber);
+        //this.phoneNumber = phoneNumber;
         this.borrowerId = "BW-" + idCounter++;
     }
     public String getBorrowerId() {
@@ -21,18 +23,18 @@ public class Borrower {
     public String getFullName() {
         return fullName;
     }
-   /* public void setFullName(String fullName) {
+   public void setFullName(String fullName) {
         this.fullName = fullName;
-    }*/
+    }
     public String getPhoneNumber() {
         return phoneNumber;
     }
-    /*public void setPhoneNumber(String phoneNumber) throws InvalidInputException{
+    public void setPhoneNumber(String phoneNumber) throws InvalidInputException{
         if(phoneNumber.isEmpty()){
             throw new InvalidInputException();
         }
         this.phoneNumber = phoneNumber;
-    }*/
+    }
     public void displayBorrower(){
         System.out.printf("Borrower ID: %s%nFull Name: %s%nPhone Number: %s%n", borrowerId,  fullName, phoneNumber);
     }

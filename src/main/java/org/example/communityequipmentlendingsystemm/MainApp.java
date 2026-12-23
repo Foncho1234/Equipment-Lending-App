@@ -21,6 +21,7 @@ public class MainApp extends Application {
     private Button borrowerManageButton;
     private Button loanManageButton;
     private Button reportsButton;
+
     private TableView<Equipment> equipmentTable;
     private ObservableList<Equipment> equipmentList;
     private TableColumn<Equipment, String> idColumn;
@@ -30,13 +31,25 @@ public class MainApp extends Application {
     private TableColumn<Equipment, Boolean> availabilityColumn;
     private TableColumn<Equipment, Integer> rentalDaysColumn;
     private TableColumn<Equipment, Double> rateColumn;
+
+    private TableView<Borrower> borrowerTable;
+    private ObservableList<Borrower> borrowerList;
+    private TableColumn<Borrower, String> borrowerIdColumn;
+    private TableColumn<Borrower, String> borrowerNameColumn;
+    private TableColumn<Borrower, String> borrowerPhoneColumn;
+
     private VBox equipmentDetailsPanel;
     private Button addEquipmentButton;
     private Button editEquipmentButton;
     private Button deleteEquipmentButton;
     private HBox equipmentActions;
+
     private VBox borrowerScreen;
     private Label borrowerScreenTitle;
+    private Button addBorrowerButton;
+    private Button editBorrowerButton;
+    private Button deleteBorrowerButton;
+
     private VBox loanScreen;
     private Label loanScreenTitle;
     private VBox reportsScreen ;
@@ -321,19 +334,146 @@ public class MainApp extends Application {
             success.showAndWait();
         }
     }
+
     private void createBorrowerScreen() {
-        // Borrower screen layout
+        // Main borrower screen layout
         borrowerScreen = new VBox(15);
-        borrowerScreenTitle = new Label("Borrower Management");
-        borrowerScreen.getChildren().add(borrowerScreenTitle);
         borrowerScreen.setPadding(new Insets(20));
         borrowerScreen.setAlignment(Pos.TOP_LEFT);
+
+        // Screen title
+        borrowerScreenTitle = new Label("Borrower Management");
         borrowerScreenTitle.getStyleClass().add("screen-title");
+
+        // Navigation
         borrowerManageButton.setOnAction(event -> {
             root.setCenter(borrowerScreen);
             setActiveButton(borrowerManageButton);
         });
+
+        // Create action buttons
+        addBorrowerButton = new Button("Add Borrower");
+        editBorrowerButton = new Button("Edit Borrower");
+        deleteBorrowerButton = new Button("Delete Borrower");
+
+        //Button Handlers
+        addBorrowerButton.setOnAction(event ->
+            addBorrower());
+
+        // Create button toolbar
+        HBox borrowerActions = new HBox(10);
+        borrowerActions.getChildren().addAll(
+                addBorrowerButton,
+                editBorrowerButton,
+                deleteBorrowerButton
+        );
+        // Create the borrower table
+        borrowerTable = new TableView<>();
+        borrowerList = FXCollections.observableArrayList();
+        // Borrower ID column
+        borrowerIdColumn = new TableColumn<>("Borrower ID");
+        borrowerIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("borrowerId")
+        );
+        // Borrower name column
+        borrowerNameColumn = new TableColumn<>("Full Name");
+        borrowerNameColumn.setCellValueFactory(
+                new PropertyValueFactory<>("fullName")
+        );
+
+        // Borrower phone column
+        borrowerPhoneColumn = new TableColumn<>("Phone Number");
+        borrowerPhoneColumn.setCellValueFactory(
+                new PropertyValueFactory<>("phoneNumber")
+        );
+        // Add columns to the table
+        borrowerTable.getColumns().addAll(
+                borrowerIdColumn,
+                borrowerNameColumn,
+                borrowerPhoneColumn
+        );
+        // Connect the table to the ObservableList
+        borrowerTable.setItems(borrowerList);
+        try{
+            loadSampleBorrowers();
+        }catch(InvalidInputException e){
+            e.printStackTrace();
+        }
+               // Resize columns to fit available space
+        borrowerTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+        // Add components to the screen
+        borrowerScreen.getChildren().addAll(
+                borrowerScreenTitle,
+                borrowerActions,
+                borrowerTable
+        );
     }
+    private void loadSampleBorrowers() throws InvalidInputException {
+        borrowerList.add(new Borrower(
+                "John Smith", "416-555-0101"));
+        borrowerList.add(new Borrower(
+                "Mary Johnson", "416-555-0102"
+        ));
+        borrowerList.add(new Borrower(
+                "Peter Brown", "416-555-0103"
+        ));
+    }
+    private void addBorrower(){
+       Stage addBorrowerStage = new Stage();
+       addBorrowerStage.setTitle("Add New Borrower");
+       addBorrowerStage.setWidth(400);
+       addBorrowerStage.setHeight(300);
+
+       Label fullNameLabel = new Label("Full Name");
+       TextField fullNameField = new TextField();
+
+       Label phoneNumberLabel = new Label("Phone Number");
+       TextField phoneNumberField = new TextField();
+
+       Button saveBorrowerBtn = new Button("Save Borrower");
+       Button cancelBorrowerBtn = new Button("Cancel");
+
+       saveBorrowerBtn.setOnAction(event -> {
+           String fullName = fullNameField.getText().trim();
+           String phoneNumber = phoneNumberField.getText().trim();
+           try{
+               Borrower borrower = new Borrower(fullName, phoneNumber);
+               borrowerList.add(borrower);
+               addBorrowerStage.close();
+           }catch(InvalidInputException e){
+               Alert alert = new Alert(Alert.AlertType.ERROR);
+               alert.setTitle("Invalid Input");
+               alert.setHeaderText("Unable to Add Borrower");
+               alert.setContentText(e.getMessage());
+               alert.showAndWait();
+
+           }
+       });
+       cancelBorrowerBtn.setOnAction(event -> addBorrowerStage.close());
+
+       HBox borrowerFormActions = new HBox(10);
+       borrowerFormActions.getChildren()
+               .addAll(saveBorrowerBtn, cancelBorrowerBtn);
+
+       VBox borrowerFormLayout = new VBox(15);
+       borrowerFormLayout.setPadding(new Insets(20));
+       borrowerFormLayout.getChildren().addAll(
+               fullNameLabel,
+               fullNameField,
+               phoneNumberLabel,
+               phoneNumberField,
+               borrowerFormActions
+       );
+
+       Scene scene = new Scene(borrowerFormLayout);
+       scene.getStylesheets().add(getClass()
+               .getResource("/css/style.css").toExternalForm());
+       addBorrowerStage.setScene(scene);
+       addBorrowerStage.showAndWait();
+    }
+
     private void createLoanScreen() {
         // Loan screen layout
         loanScreen = new VBox(15);
@@ -913,3 +1053,6 @@ public class MainApp extends Application {
         launch(args);
     }
 }
+
+
+
