@@ -207,133 +207,6 @@ public class MainApp extends Application {
 
         selectedButton.getStyleClass().add("active");
     }
-    private void loadSampleEquipment() throws InvalidInputException {
-        ElectronicEquipment laptop = new ElectronicEquipment(
-                "laptop", 850.00, true,
-                0.05, 7, 65.0, true
-        );
-        equipmentList.add(laptop);
-        ElectronicEquipment projector = new ElectronicEquipment(
-                "Projector", 600.00, true,
-                0.08, 5, 300.0, true
-        );
-        equipmentList.add(projector);
-
-        SportsEquipment football = new SportsEquipment(
-                "football", 35.00, true,
-                3, 0.02, "Team Sport", 1
-        );
-        equipmentList.add(football);
-    }
-    private void displayEquipmentDetails(Equipment equipment) {
-
-        equipmentDetailsPanel.getChildren().clear();
-
-        Label details = new Label("Equipment Details");
-        details.getStyleClass().add("details");
-
-        Label nameLabel = new Label("Name: " + equipment.getName());
-
-        Label idLabel = new Label(
-                "Equipment ID: " + equipment.getEquipmentId());
-
-        Label priceLabel = new Label(String.format(
-                "Purchase Price: $%.2f", equipment.getPurchasePrice()));
-
-        Label rateLabel = new Label(String.format(
-                "Rate: %.2f%%", equipment.getRate() * 100));
-
-        Label rentalDaysLabel = new Label(String.format(
-                "Rental Days: %d", equipment.getRentalDays()));
-
-        String statusText = equipment.isAvailable()
-                ? "Available" : "Unavailable";
-
-        Label availabilityLabel = new Label(
-                "Availability: " + statusText);
-
-        equipmentDetailsPanel.getChildren().addAll(
-                details,
-                nameLabel,
-                idLabel,
-                priceLabel,
-                rateLabel,
-                rentalDaysLabel,
-                availabilityLabel
-        );
-
-        if (equipment instanceof ElectronicEquipment) {
-
-            ElectronicEquipment electronic =
-                    (ElectronicEquipment) equipment;
-
-            Label powerLabel = new Label(String.format(
-                    "Power Rating: %.2f", electronic.getPowerRating()));
-
-            Label warrantyLabel = new Label(
-                    "Warranty: " + (electronic.isWarranty() ? "Yes" : "No"));
-
-            equipmentDetailsPanel.getChildren().addAll(
-                    powerLabel, warrantyLabel);
-
-        } else if (equipment instanceof SportsEquipment) {
-
-            SportsEquipment sport = (SportsEquipment) equipment;
-
-            Label categoryLabel = new Label(
-                    "Sports Category: " + sport.getSportsCategory());
-
-            Label ageLabel = new Label(
-                    "Recommended Age: " + sport.getRecommendedAge());
-
-            equipmentDetailsPanel.getChildren().addAll(
-                    categoryLabel, ageLabel);
-        }
-    }
-    private void deleteEquipment() {
-        Equipment selectedEquipment =
-                equipmentTable.getSelectionModel().getSelectedItem();
-
-        if (selectedEquipment == null) {
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("No Equipment Selected");
-            alert.setHeaderText("Please select an equipment item");
-            alert.setContentText(
-                    "Select an equipment item from the table before deleting."
-            );
-            alert.showAndWait();
-            return;
-        }
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmation.setTitle("Confirm Deletion");
-        confirmation.setHeaderText("Delete Equipment");
-        confirmation.setContentText(
-                "Are you sure you want to delete "
-                + selectedEquipment.getName() + "?"
-        );
-        Optional<ButtonType> result = confirmation.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
-            equipmentList.remove(selectedEquipment);
-
-            equipmentTable.refresh();
-
-            equipmentDetailsPanel.getChildren().clear();
-            equipmentDetailsPanel.getChildren().add(
-                    new Label("Select equipment to view details.")
-            );
-            Alert success = new Alert(Alert.AlertType.INFORMATION);
-
-            success.setTitle("Deletion Successful");
-            success.setHeaderText("Equipment Deleted");
-
-            success.setContentText(
-                    selectedEquipment.getName()
-                            + " has been successfully deleted."
-            );
-
-            success.showAndWait();
-        }
-    }
 
     private void createBorrowerScreen() {
         // Main borrower screen layout
@@ -361,6 +234,8 @@ public class MainApp extends Application {
             addBorrower());
         editBorrowerButton.setOnAction(event ->
                 editBorrower());
+        deleteBorrowerButton.setOnAction(event ->
+                deleteBorrower());
 
         // Create button toolbar
         HBox borrowerActions = new HBox(10);
@@ -553,6 +428,45 @@ public class MainApp extends Application {
             alert.showAndWait();
         }
     }
+    private void deleteBorrower(){
+        Borrower selectedBorrower = borrowerTable.
+                getSelectionModel().getSelectedItem();
+        if(selectedBorrower == null){
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("warning");
+            alert.setTitle("No Borrower Selected");
+            alert.setHeaderText("Please select a borrower");
+            alert.setContentText("Select a borrower from the table.");
+            alert.showAndWait();
+            return;
+        }
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.getDialogPane().getStylesheets().add(getClass().
+                getResource("/css/style.css").toExternalForm());
+        confirmation.getDialogPane().getStyleClass().add("warning");
+        confirmation.setTitle("Confirm Delete Borrower");
+        confirmation.setHeaderText("Delete Borrower");
+        confirmation.setContentText("" +
+                "Are you sure you want to delete " +
+                selectedBorrower.getFullName() + "?");
+        Optional<ButtonType> result = confirmation.showAndWait();
+        if(result.isPresent() && result.get() == ButtonType.OK){
+            borrowerList.remove(selectedBorrower);
+            borrowerTable.getSelectionModel().clearSelection();
+
+            Alert success = new Alert(Alert.AlertType.INFORMATION);
+            success.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            success.getDialogPane().getStyleClass().add("success");
+            success.setTitle("Deletion Successful");
+            success.setHeaderText("Borrower Deleted");
+            success.setContentText(selectedBorrower.getFullName()
+            + " has been successfully deleted.");
+            success.showAndWait();
+        }
+    }
 
     private void createLoanScreen() {
         // Loan screen layout
@@ -566,6 +480,89 @@ public class MainApp extends Application {
             root.setCenter(loanScreen);
             setActiveButton(loanManageButton);
         });
+    }
+    private void loadSampleEquipment() throws InvalidInputException {
+        ElectronicEquipment laptop = new ElectronicEquipment(
+                "laptop", 850.00, true,
+                0.05, 7, 65.0, true
+        );
+        equipmentList.add(laptop);
+        ElectronicEquipment projector = new ElectronicEquipment(
+                "Projector", 600.00, true,
+                0.08, 5, 300.0, true
+        );
+        equipmentList.add(projector);
+
+        SportsEquipment football = new SportsEquipment(
+                "football", 35.00, true,
+                3, 0.02, "Team Sport", 1
+        );
+        equipmentList.add(football);
+    }
+    private void displayEquipmentDetails(Equipment equipment) {
+
+        equipmentDetailsPanel.getChildren().clear();
+
+        Label details = new Label("Equipment Details");
+        details.getStyleClass().add("details");
+
+        Label nameLabel = new Label("Name: " + equipment.getName());
+
+        Label idLabel = new Label(
+                "Equipment ID: " + equipment.getEquipmentId());
+
+        Label priceLabel = new Label(String.format(
+                "Purchase Price: $%.2f", equipment.getPurchasePrice()));
+
+        Label rateLabel = new Label(String.format(
+                "Rate: %.2f%%", equipment.getRate() * 100));
+
+        Label rentalDaysLabel = new Label(String.format(
+                "Rental Days: %d", equipment.getRentalDays()));
+
+        String statusText = equipment.isAvailable()
+                ? "Available" : "Unavailable";
+
+        Label availabilityLabel = new Label(
+                "Availability: " + statusText);
+
+        equipmentDetailsPanel.getChildren().addAll(
+                details,
+                nameLabel,
+                idLabel,
+                priceLabel,
+                rateLabel,
+                rentalDaysLabel,
+                availabilityLabel
+        );
+
+        if (equipment instanceof ElectronicEquipment) {
+
+            ElectronicEquipment electronic =
+                    (ElectronicEquipment) equipment;
+
+            Label powerLabel = new Label(String.format(
+                    "Power Rating: %.2f", electronic.getPowerRating()));
+
+            Label warrantyLabel = new Label(
+                    "Warranty: " + (electronic.isWarranty() ? "Yes" : "No"));
+
+            equipmentDetailsPanel.getChildren().addAll(
+                    powerLabel, warrantyLabel);
+
+        } else if (equipment instanceof SportsEquipment) {
+
+            SportsEquipment sport = (SportsEquipment) equipment;
+
+            Label categoryLabel = new Label(
+                    "Sports Category: " + sport.getSportsCategory());
+
+            Label ageLabel = new Label(
+                    "Recommended Age: " + sport.getRecommendedAge());
+
+            equipmentDetailsPanel.getChildren().addAll(
+                    categoryLabel, ageLabel);
+        }
     }
     private void createReportsScreen() {
         // Reports screen layout
@@ -1126,6 +1123,50 @@ public class MainApp extends Application {
             alert.setContentText(
                     "Select an equipment item from the table before editing.");
             alert.showAndWait();
+        }
+    }
+    private void deleteEquipment() {
+        Equipment selectedEquipment =
+                equipmentTable.getSelectionModel().getSelectedItem();
+
+        if (selectedEquipment == null) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("No Equipment Selected");
+            alert.setHeaderText("Please select an equipment item");
+            alert.setContentText(
+                    "Select an equipment item from the table before deleting."
+            );
+            alert.showAndWait();
+            return;
+        }
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Confirm Deletion");
+        confirmation.setHeaderText("Delete Equipment");
+        confirmation.setContentText(
+                "Are you sure you want to delete "
+                        + selectedEquipment.getName() + "?"
+        );
+        Optional<ButtonType> result = confirmation.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            equipmentList.remove(selectedEquipment);
+
+            equipmentTable.refresh();
+
+            equipmentDetailsPanel.getChildren().clear();
+            equipmentDetailsPanel.getChildren().add(
+                    new Label("Select equipment to view details.")
+            );
+            Alert success = new Alert(Alert.AlertType.INFORMATION);
+
+            success.setTitle("Deletion Successful");
+            success.setHeaderText("Equipment Deleted");
+
+            success.setContentText(
+                    selectedEquipment.getName()
+                            + " has been successfully deleted."
+            );
+
+            success.showAndWait();
         }
     }
 

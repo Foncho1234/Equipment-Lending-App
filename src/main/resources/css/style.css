@@ -84,7 +84,21 @@
     -fx-background-radius: 5px;
     -fx-cursor: hand;
 }
-
-.add-button:hover {
-    -fx-background-color: #2980B9;
+.warning .content.label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #E74C3C;
+}
+.success .content.label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #27AE60;
+}
+.warning .header-panel .label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.success .header-panel .label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
 }
