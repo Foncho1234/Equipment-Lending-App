@@ -1,6 +1,7 @@
 package org.example.communityequipmentlendingsystemm;
 
 import javafx.application.Application;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -11,6 +12,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 
@@ -43,6 +45,8 @@ public class MainApp extends Application {
     private Button editEquipmentButton;
     private Button deleteEquipmentButton;
     private HBox equipmentActions;
+    private VBox equipmentScreen;
+    private Label equipmentScreenTitle;
 
     private VBox borrowerScreen;
     private Label borrowerScreenTitle;
@@ -52,10 +56,25 @@ public class MainApp extends Application {
 
     private VBox loanScreen;
     private Label loanScreenTitle;
+    private TableView<LoanRecord> loanTable;
+    private TableColumn<LoanRecord, String> loanIdColumn;
+    private TableColumn<LoanRecord, String> borrowerColumn;
+    private TableColumn<LoanRecord, String> equipmentColumn;
+    private TableColumn<LoanRecord, LocalDate> loanDateColumn;
+    private TableColumn<LoanRecord, LocalDate> dueDateColumn;
+    private TableColumn<LoanRecord, LocalDate> returnDateColumn;
+    private TableColumn<LoanRecord, String> statusColumn;
+    private ObservableList<LoanRecord> loanList;
+    private Button addLoanButton;
+    private Button returnLoanButton;
+    private ComboBox<Borrower> borrowerComboBox;
+    private ComboBox<Equipment> equipmentComboBox;
+    private DatePicker loanDatePicker;
+
+
     private VBox reportsScreen ;
     private Label reportsScreenTitle ;
-    private VBox equipmentScreen;
-    private Label equipmentScreenTitle;
+
 
 
     @Override
@@ -174,10 +193,10 @@ public class MainApp extends Application {
             setActiveButton(dashboardButton);
         });
 
+        createEquipmentScreen();
         createBorrowerScreen();
         createLoanScreen();
         createReportsScreen();
-        createEquipmentScreen();
 
         //TABLES
         //EQUIPMENT TABLE
@@ -197,7 +216,6 @@ public class MainApp extends Application {
         stage.setScene(scene);
         stage.show();
     }
-
     private void setActiveButton(Button selectedButton) {
         dashboardButton.getStyleClass().remove("active");
         equipmentManageButton.getStyleClass().remove("active");
@@ -226,8 +244,11 @@ public class MainApp extends Application {
 
         // Create action buttons
         addBorrowerButton = new Button("Add Borrower");
+        addBorrowerButton.getStyleClass().add("add-button");
         editBorrowerButton = new Button("Edit Borrower");
+        editBorrowerButton.getStyleClass().add("add-button");
         deleteBorrowerButton = new Button("Delete Borrower");
+        deleteBorrowerButton.getStyleClass().add("add-button");
 
         //Button Handlers
         addBorrowerButton.setOnAction(event ->
@@ -310,7 +331,9 @@ public class MainApp extends Application {
        TextField phoneNumberField = new TextField();
 
        Button saveBorrowerBtn = new Button("Save Borrower");
+       saveBorrowerBtn.getStyleClass().add("add-button");
        Button cancelBorrowerBtn = new Button("Cancel");
+       cancelBorrowerBtn.getStyleClass().add("cancel-button");
 
        saveBorrowerBtn.setOnAction(event -> {
            String fullName = fullNameField.getText().trim();
@@ -321,6 +344,9 @@ public class MainApp extends Application {
                addBorrowerStage.close();
            }catch(InvalidInputException e){
                Alert alert = new Alert(Alert.AlertType.ERROR);
+               alert.getDialogPane().getStylesheets().add(getClass().
+                       getResource("/css/style.css").toExternalForm());
+               alert.getDialogPane().getStyleClass().add("warning");
                alert.setTitle("Invalid Input");
                alert.setHeaderText("Unable to Add Borrower");
                alert.setContentText(e.getMessage());
@@ -376,7 +402,9 @@ public class MainApp extends Application {
 
             HBox editFormButtons = new HBox(10);
             Button saveButton= new Button("Save Changes");
+            saveButton.getStyleClass().add("add-button");
             Button cancelButton = new Button("Cancel");
+            cancelButton.getStyleClass().add("cancel-button");
 
             editFormButtons.setAlignment(Pos.CENTER_RIGHT);
             editFormButtons.getChildren().addAll(
@@ -402,6 +430,9 @@ public class MainApp extends Application {
                     editBorrowerStage.close();
                 }catch(InvalidInputException e){
                     Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.getDialogPane().getStylesheets().add(getClass().
+                            getResource("/css/style.css").toExternalForm());
+                    alert.getDialogPane().getStyleClass().add("warning");
                     alert.setTitle("Invalid Input");
                     alert.setHeaderText("Unable to Edit Borrower");
                     alert.setContentText(e.getMessage());
@@ -421,6 +452,9 @@ public class MainApp extends Application {
 
         }else {
             Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("warning");
             alert.setTitle("No Borrower Selected");
             alert.setHeaderText("Please select borrower");
             alert.setContentText(
@@ -468,6 +502,7 @@ public class MainApp extends Application {
         }
     }
 
+
     private void createLoanScreen() {
         // Loan screen layout
         loanScreen = new VBox(15);
@@ -480,7 +515,198 @@ public class MainApp extends Application {
             root.setCenter(loanScreen);
             setActiveButton(loanManageButton);
         });
+
+        //Create the loan table
+        loanList = FXCollections.observableArrayList();
+        loanTable = new TableView<>();
+        loanTable.setItems(loanList);
+        loanTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY);
+
+        loanIdColumn = new TableColumn("Loan ID");
+        loanIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanId"));
+        borrowerColumn = new TableColumn("Borrower");
+        borrowerColumn.setCellValueFactory(cell ->{
+            Borrower borrower = cell.getValue().getBorrower();
+            String borrowerFullName =
+                    (borrower != null) ? borrower.getFullName() : "";
+            return new SimpleStringProperty(borrowerFullName);});
+        equipmentColumn = new TableColumn("Equipment");
+        equipmentColumn.setCellValueFactory(cell ->{
+            Equipment equipment = cell.getValue().getEquipment();
+            String equipmentName =
+                    (equipment != null) ? equipment.getName() : "";
+            return new SimpleStringProperty(equipmentName);});
+
+        loanDateColumn = new TableColumn("Loan Date");
+        loanDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanDate")
+        );
+        dueDateColumn = new TableColumn("Due Date");
+        dueDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("dueDate")
+        );
+        returnDateColumn = new TableColumn("Return Date");
+        returnDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("returnDate")
+        );
+        statusColumn = new TableColumn<>("Status");
+        statusColumn.setCellValueFactory(
+                new PropertyValueFactory<>("status"));
+
+        loanTable.getColumns().addAll(
+                loanIdColumn,
+                borrowerColumn,
+                equipmentColumn,
+                loanDateColumn,
+                dueDateColumn,
+                returnDateColumn,
+                statusColumn);
+
+        addLoanButton = new Button("Add Loan");
+        addLoanButton.setOnAction(event -> addLoan());
+        addLoanButton.getStyleClass().add("add-button");
+        returnLoanButton =
+                new Button("Return Equipment");
+        returnLoanButton.setOnAction(event -> returnEquipment());
+        returnLoanButton.getStyleClass().add("add-button");
+        HBox loanActions = new HBox(10);
+        loanActions.setAlignment(Pos.CENTER_LEFT);
+        loanActions.getChildren()
+                .addAll(addLoanButton, returnLoanButton);
+        loanScreen.getChildren().addAll(loanActions, loanTable);
     }
+
+    private void addLoan() {
+        Stage addLoanStage = new Stage();
+        addLoanStage.setTitle("Create New Loan");
+        addLoanStage.setWidth(450);
+        addLoanStage.setHeight(400);
+
+        Label borrowerLabel = new Label("Select Borrower");
+        borrowerComboBox = new ComboBox<>();
+        borrowerComboBox.setItems(borrowerList);
+        borrowerComboBox.setPrefWidth(350);
+
+        Label equipmentLabel = new Label("Select Equipment");
+        equipmentComboBox = new ComboBox<>();
+        equipmentComboBox.setItems(equipmentList);
+        equipmentComboBox.setPrefWidth(350);
+
+        Label loanDateLabel = new Label("Loan Date");
+        loanDatePicker = new DatePicker();
+        loanDatePicker.setValue(LocalDate.now());
+
+        Button saveBtn = new Button("Save");
+        Button cancelBtn = new Button("Cancel");
+
+        HBox loanFormButtons = new HBox(10);
+        loanFormButtons.setAlignment(Pos.CENTER_RIGHT);
+        loanFormButtons.getChildren().addAll(saveBtn, cancelBtn);
+
+        VBox loanForm = new VBox(10);
+        loanForm.setPadding(new Insets(15));
+        loanForm.getChildren().addAll(
+                borrowerLabel,
+                borrowerComboBox,
+                equipmentLabel,
+                equipmentComboBox,
+                loanDateLabel,
+                loanDatePicker,
+                loanFormButtons);
+        saveBtn.setOnAction(event -> {
+            Borrower selectedBorrower = borrowerComboBox.getValue();
+            Equipment selectedEquipment = equipmentComboBox.getValue();
+            LocalDate selectedLoanDate = loanDatePicker.getValue();
+            if (selectedBorrower == null
+                    || selectedEquipment == null || selectedLoanDate == null) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm()
+                );
+                alert.getDialogPane().getStyleClass().add("warning");
+                alert.setTitle("Missing Information");
+                alert.setHeaderText("Incomplete Loan Form");
+                alert.setContentText("Please select a borrower, equipment, and loan date.");
+                alert.showAndWait();
+                return;
+            }
+            try{
+                LoanRecord loanRecord = new LoanRecord(selectedLoanDate,
+                        selectedEquipment, selectedBorrower);
+                String message = loanRecord.createLoan();
+                loanList.add(loanRecord);
+
+                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                alert.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm()
+                );
+                alert.getDialogPane().getStyleClass().add("success");
+                alert.setTitle("Loan Created");
+                alert.setHeaderText("Loan Successfully Created");
+                alert.setContentText(message);
+                alert.showAndWait();
+
+                addLoanStage.close();
+            }catch(InvalidInputException e){
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm()
+                );
+                alert.getDialogPane().getStyleClass().add("warning");
+                alert.setTitle("Loan Creation Error");
+                alert.setHeaderText("Unable to Create Loan");
+                alert.setContentText(e.getMessage());
+                alert.showAndWait();
+            }
+        });
+        cancelBtn.setOnAction(event -> addLoanStage.close());
+
+        Scene loanFormScene = new Scene(loanForm);
+        addLoanStage.setScene(loanFormScene);
+        addLoanStage.showAndWait();
+    }
+    private void returnEquipment(){
+        LoanRecord selectedLoan = loanTable
+                .getSelectionModel().getSelectedItem();
+        if(selectedLoan == null){
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("warning");
+            alert.setTitle("No Loan Selected");
+            alert.setHeaderText("Please Select a Loan");
+            alert.setContentText("Select a loan record before returning equipment.");
+            alert.showAndWait();
+            return;
+        }
+        try{
+            String message = selectedLoan.closeLoan();
+            loanTable.refresh();
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("success");
+            alert.setTitle("Equipment Returned");
+            alert.setHeaderText("Return Successful");
+            alert.setContentText(message);
+            alert.showAndWait();
+
+        }catch(InvalidInputException e){
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("warning");
+            alert.setTitle("Return Equipment Error");
+            alert.setHeaderText("Unable to Return Equipment");
+            alert.setContentText(e.getMessage());
+            alert.showAndWait();
+        }
+
+    }
+
+
     private void loadSampleEquipment() throws InvalidInputException {
         ElectronicEquipment laptop = new ElectronicEquipment(
                 "laptop", 850.00, true,
@@ -745,7 +971,9 @@ public class MainApp extends Application {
             formLayout.getChildren().add(specificFields);
 
             Button saveButton = new Button("Save Equipment");
+            saveButton.getStyleClass().add("add-button");
             Button cancelButton = new Button("Cancel");
+            cancelButton.getStyleClass().add("cancel-button");
 
             //CANCEL BUTTON HANDLER
             cancelButton.setOnAction(cancelEvent -> {
@@ -860,6 +1088,9 @@ public class MainApp extends Application {
             } catch (InvalidInputException ex) {
 
                 Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.getDialogPane().getStylesheets().add(getClass().
+                        getResource("/css/style.css").toExternalForm());
+                alert.getDialogPane().getStyleClass().add("warning");
                 alert.setTitle("Invalid Equipment Details");
                 alert.setHeaderText("Equipment validation failed");
                 alert.setContentText(ex.getMessage());
@@ -868,6 +1099,9 @@ public class MainApp extends Application {
             } catch (NumberFormatException ex) {
 
                 Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.getDialogPane().getStylesheets().add(getClass().
+                        getResource("/css/style.css").toExternalForm());
+                alert.getDialogPane().getStyleClass().add("warning");
                 alert.setTitle("Invalid Number");
                 alert.setHeaderText("Please check your numeric entries");
                 alert.setContentText(
@@ -984,7 +1218,9 @@ public class MainApp extends Application {
             }
 
             Button saveButton = new Button("Save Equipment");
+            saveButton.getStyleClass().add("add-button");
             Button cancelButton = new Button("Cancel");
+            cancelButton.getStyleClass().add("cancel-button");
 
             HBox editFormButtons = new HBox(10);
             editFormButtons.setAlignment(Pos.CENTER_RIGHT);
@@ -1081,6 +1317,9 @@ public class MainApp extends Application {
                 } catch (InvalidInputException ex) {
 
                     Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.getDialogPane().getStylesheets().add(getClass().
+                            getResource("/css/style.css").toExternalForm());
+                    alert.getDialogPane().getStyleClass().add("warning");
                     alert.setTitle("Invalid Equipment Details");
                     alert.setHeaderText("Equipment validation failed");
                     alert.setContentText(ex.getMessage());
@@ -1089,6 +1328,9 @@ public class MainApp extends Application {
                 } catch (NumberFormatException ex) {
 
                     Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.getDialogPane().getStylesheets().add(getClass().
+                            getResource("/css/style.css").toExternalForm());
+                    alert.getDialogPane().getStyleClass().add("warning");
                     alert.setTitle("Invalid Number");
                     alert.setHeaderText("Please check your numeric entries");
                     alert.setContentText(
@@ -1118,6 +1360,9 @@ public class MainApp extends Application {
         } else {
 
             Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("warning");
             alert.setTitle("No Equipment Selected");
             alert.setHeaderText("Please select an equipment item");
             alert.setContentText(
@@ -1131,6 +1376,9 @@ public class MainApp extends Application {
 
         if (selectedEquipment == null) {
             Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            alert.getDialogPane().getStyleClass().add("warning");
             alert.setTitle("No Equipment Selected");
             alert.setHeaderText("Please select an equipment item");
             alert.setContentText(
@@ -1140,6 +1388,9 @@ public class MainApp extends Application {
             return;
         }
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.getDialogPane().getStylesheets().add(getClass().
+                getResource("/css/style.css").toExternalForm());
+        confirmation.getDialogPane().getStyleClass().add("warning");
         confirmation.setTitle("Confirm Deletion");
         confirmation.setHeaderText("Delete Equipment");
         confirmation.setContentText(
@@ -1149,14 +1400,16 @@ public class MainApp extends Application {
         Optional<ButtonType> result = confirmation.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
             equipmentList.remove(selectedEquipment);
-
-            equipmentTable.refresh();
+            equipmentTable.getSelectionModel().clearSelection();
 
             equipmentDetailsPanel.getChildren().clear();
             equipmentDetailsPanel.getChildren().add(
                     new Label("Select equipment to view details.")
             );
             Alert success = new Alert(Alert.AlertType.INFORMATION);
+            success.getDialogPane().getStylesheets().add(getClass().
+                    getResource("/css/style.css").toExternalForm());
+            success.getDialogPane().getStyleClass().add("success");
 
             success.setTitle("Deletion Successful");
             success.setHeaderText("Equipment Deleted");

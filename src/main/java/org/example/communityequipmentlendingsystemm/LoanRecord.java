@@ -30,6 +30,11 @@ public class LoanRecord {
     public LocalDate getLoanDate() {
         return loanDate;
     }
+
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
+
     public void setLoanDate(LocalDate loanDate) throws InvalidInputException {
         if(loanDate == null || loanDate.isAfter(LocalDate.now())){
             throw new InvalidInputException("loan date is invalid");
