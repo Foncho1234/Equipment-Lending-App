@@ -1,6 +1,7 @@
 package org.example.communityequipmentlendingsystemm;
 
 import javafx.application.Application;
+import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -11,10 +12,10 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
-
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
-
 
 public class MainApp extends Application {
     private BorderPane root;
@@ -71,11 +72,32 @@ public class MainApp extends Application {
     private ComboBox<Equipment> equipmentComboBox;
     private DatePicker loanDatePicker;
 
-
     private VBox reportsScreen ;
     private Label reportsScreenTitle ;
-
-
+    private ComboBox<String> reportComboBox;
+    private VBox reportDisplayArea;
+    private TableView<Equipment> equipmentReportTable;
+    private TableColumn<Equipment, String> reportEquipmentIdColumn;
+    private TableColumn<Equipment, String> reportEquipmentNameColumn;
+    private TableColumn<Equipment, String> reportTypeColumn;
+    private TableColumn<Equipment, Double> reportPurchasePriceColumn;
+    private TableColumn<Equipment, String> reportAvailabilityColumn;
+    private TableColumn<Equipment, Integer> reportRentalDaysColumn;
+    private TableColumn<Equipment, Double> reportRateColumn;
+    private TableView<LoanRecord> activeLoansReportTable;
+    private TableColumn<LoanRecord, String> activeLoanIdColumn;
+    private TableColumn<LoanRecord, String> activeBorrowerColumn;
+    private TableColumn<LoanRecord, String> activeEquipmentColumn;
+    private TableColumn<LoanRecord, LocalDate> activeLoanDateColumn;
+    private TableColumn<LoanRecord, LocalDate> activeDueDateColumn;
+    private TableColumn<LoanRecord, String> activeStatusColumn;
+    private TableView<LoanRecord> overdueLoansReportTable;
+    private TableColumn<LoanRecord, String> overdueLoanIdColumn;
+    private TableColumn<LoanRecord, String> overdueBorrowerColumn;
+    private TableColumn<LoanRecord, String> overdueEquipmentColumn;
+    private TableColumn<LoanRecord, LocalDate> overdueLoanDateColumn;
+    private TableColumn<LoanRecord, LocalDate> overdueDueDateColumn;
+    private TableColumn<LoanRecord, Long> daysOverdueColumn;
 
     @Override
     public void start(Stage stage) {
@@ -185,7 +207,6 @@ public class MainApp extends Application {
                 loanManageButton, reportsButton);
         sidebar.getStyleClass().add("sidebar");
 
-
         root.setCenter(hBoxDashboard);
         setActiveButton(dashboardButton);
         dashboardButton.setOnAction(event -> {
@@ -197,14 +218,6 @@ public class MainApp extends Application {
         createBorrowerScreen();
         createLoanScreen();
         createReportsScreen();
-
-        //TABLES
-        //EQUIPMENT TABLE
-
-        addEquipmentButton.setOnAction(event -> addEquipment());
-        editEquipmentButton.setOnAction(event -> editEquipment());
-        deleteEquipmentButton.setOnAction(event -> deleteEquipment());
-
 
         root.setLeft(sidebar);
         Scene scene = new Scene(root);
@@ -502,7 +515,6 @@ public class MainApp extends Application {
         }
     }
 
-
     private void createLoanScreen() {
         // Loan screen layout
         loanScreen = new VBox(15);
@@ -577,7 +589,6 @@ public class MainApp extends Application {
                 .addAll(addLoanButton, returnLoanButton);
         loanScreen.getChildren().addAll(loanActions, loanTable);
     }
-
     private void addLoan() {
         Stage addLoanStage = new Stage();
         addLoanStage.setTitle("Create New Loan");
@@ -706,104 +717,6 @@ public class MainApp extends Application {
 
     }
 
-
-    private void loadSampleEquipment() throws InvalidInputException {
-        ElectronicEquipment laptop = new ElectronicEquipment(
-                "laptop", 850.00, true,
-                0.05, 7, 65.0, true
-        );
-        equipmentList.add(laptop);
-        ElectronicEquipment projector = new ElectronicEquipment(
-                "Projector", 600.00, true,
-                0.08, 5, 300.0, true
-        );
-        equipmentList.add(projector);
-
-        SportsEquipment football = new SportsEquipment(
-                "football", 35.00, true,
-                3, 0.02, "Team Sport", 1
-        );
-        equipmentList.add(football);
-    }
-    private void displayEquipmentDetails(Equipment equipment) {
-
-        equipmentDetailsPanel.getChildren().clear();
-
-        Label details = new Label("Equipment Details");
-        details.getStyleClass().add("details");
-
-        Label nameLabel = new Label("Name: " + equipment.getName());
-
-        Label idLabel = new Label(
-                "Equipment ID: " + equipment.getEquipmentId());
-
-        Label priceLabel = new Label(String.format(
-                "Purchase Price: $%.2f", equipment.getPurchasePrice()));
-
-        Label rateLabel = new Label(String.format(
-                "Rate: %.2f%%", equipment.getRate() * 100));
-
-        Label rentalDaysLabel = new Label(String.format(
-                "Rental Days: %d", equipment.getRentalDays()));
-
-        String statusText = equipment.isAvailable()
-                ? "Available" : "Unavailable";
-
-        Label availabilityLabel = new Label(
-                "Availability: " + statusText);
-
-        equipmentDetailsPanel.getChildren().addAll(
-                details,
-                nameLabel,
-                idLabel,
-                priceLabel,
-                rateLabel,
-                rentalDaysLabel,
-                availabilityLabel
-        );
-
-        if (equipment instanceof ElectronicEquipment) {
-
-            ElectronicEquipment electronic =
-                    (ElectronicEquipment) equipment;
-
-            Label powerLabel = new Label(String.format(
-                    "Power Rating: %.2f", electronic.getPowerRating()));
-
-            Label warrantyLabel = new Label(
-                    "Warranty: " + (electronic.isWarranty() ? "Yes" : "No"));
-
-            equipmentDetailsPanel.getChildren().addAll(
-                    powerLabel, warrantyLabel);
-
-        } else if (equipment instanceof SportsEquipment) {
-
-            SportsEquipment sport = (SportsEquipment) equipment;
-
-            Label categoryLabel = new Label(
-                    "Sports Category: " + sport.getSportsCategory());
-
-            Label ageLabel = new Label(
-                    "Recommended Age: " + sport.getRecommendedAge());
-
-            equipmentDetailsPanel.getChildren().addAll(
-                    categoryLabel, ageLabel);
-        }
-    }
-    private void createReportsScreen() {
-        // Reports screen layout
-        //REPORT SCREEN
-        reportsScreen = new VBox(15);
-        reportsScreenTitle = new Label("Reports");
-        reportsScreen.getChildren().add(reportsScreenTitle);
-        reportsScreen.setPadding(new Insets(20));
-        reportsScreen.setAlignment(Pos.TOP_LEFT);
-        reportsScreenTitle.getStyleClass().add("screen-title");
-        reportsButton.setOnAction(event -> {
-            root.setCenter(reportsScreen);
-            setActiveButton(reportsButton);
-        });
-    }
     private void createEquipmentScreen() {
         // Equipment screen layout
         equipmentScreen = new VBox(15);
@@ -818,10 +731,15 @@ public class MainApp extends Application {
         });
 
         addEquipmentButton = new Button("Add Equipment");
+        addEquipmentButton.setOnAction(event -> addEquipment());
         addEquipmentButton.getStyleClass().add("add-button");
+
         editEquipmentButton = new Button("Edit Equipment");
+        editEquipmentButton.setOnAction(event -> editEquipment());
         editEquipmentButton.getStyleClass().add("add-button");
+
         deleteEquipmentButton = new Button("Delete Equipment");
+        deleteEquipmentButton.setOnAction(event -> deleteEquipment());
         deleteEquipmentButton.getStyleClass().add("add-button");
 
         equipmentActions = new HBox(10, addEquipmentButton,
@@ -920,6 +838,89 @@ public class MainApp extends Application {
                         displayEquipmentDetails(newValue);
                     }
                 });
+    }
+    private void loadSampleEquipment() throws InvalidInputException {
+        ElectronicEquipment laptop = new ElectronicEquipment(
+                "laptop", 850.00, true,
+                0.05, 7, 65.0, true
+        );
+        equipmentList.add(laptop);
+        ElectronicEquipment projector = new ElectronicEquipment(
+                "Projector", 600.00, true,
+                0.08, 5, 300.0, true
+        );
+        equipmentList.add(projector);
+
+        SportsEquipment football = new SportsEquipment(
+                "football", 35.00, true,
+                3, 0.02, "Team Sport", 1
+        );
+        equipmentList.add(football);
+    }
+    private void displayEquipmentDetails(Equipment equipment) {
+
+        equipmentDetailsPanel.getChildren().clear();
+
+        Label details = new Label("Equipment Details");
+        details.getStyleClass().add("details");
+
+        Label nameLabel = new Label("Name: " + equipment.getName());
+
+        Label idLabel = new Label(
+                "Equipment ID: " + equipment.getEquipmentId());
+
+        Label priceLabel = new Label(String.format(
+                "Purchase Price: $%.2f", equipment.getPurchasePrice()));
+
+        Label rateLabel = new Label(String.format(
+                "Rate: %.2f%%", equipment.getRate() * 100));
+
+        Label rentalDaysLabel = new Label(String.format(
+                "Rental Days: %d", equipment.getRentalDays()));
+
+        String statusText = equipment.isAvailable()
+                ? "Available" : "Unavailable";
+
+        Label availabilityLabel = new Label(
+                "Availability: " + statusText);
+
+        equipmentDetailsPanel.getChildren().addAll(
+                details,
+                nameLabel,
+                idLabel,
+                priceLabel,
+                rateLabel,
+                rentalDaysLabel,
+                availabilityLabel
+        );
+
+        if (equipment instanceof ElectronicEquipment) {
+
+            ElectronicEquipment electronic =
+                    (ElectronicEquipment) equipment;
+
+            Label powerLabel = new Label(String.format(
+                    "Power Rating: %.2f", electronic.getPowerRating()));
+
+            Label warrantyLabel = new Label(
+                    "Warranty: " + (electronic.isWarranty() ? "Yes" : "No"));
+
+            equipmentDetailsPanel.getChildren().addAll(
+                    powerLabel, warrantyLabel);
+
+        } else if (equipment instanceof SportsEquipment) {
+
+            SportsEquipment sport = (SportsEquipment) equipment;
+
+            Label categoryLabel = new Label(
+                    "Sports Category: " + sport.getSportsCategory());
+
+            Label ageLabel = new Label(
+                    "Recommended Age: " + sport.getRecommendedAge());
+
+            equipmentDetailsPanel.getChildren().addAll(
+                    categoryLabel, ageLabel);
+        }
     }
     private void addEquipment() {
         // Add Equipment form
@@ -1421,6 +1422,223 @@ public class MainApp extends Application {
 
             success.showAndWait();
         }
+    }
+
+    private void createReportsScreen() {
+        //REPORT SCREEN
+        reportsScreen = new VBox(15);
+        reportsScreenTitle = new Label("Reports");
+        reportsScreen.getChildren().add(reportsScreenTitle);
+        reportsScreen.setPadding(new Insets(20));
+        reportsScreen.setAlignment(Pos.TOP_LEFT);
+        reportsScreenTitle.getStyleClass().add("screen-title");
+        reportsButton.setOnAction(event -> {
+            root.setCenter(reportsScreen);
+            setActiveButton(reportsButton);
+        });
+
+        reportComboBox = new ComboBox<>();
+        reportComboBox.getItems().addAll(
+                "Equipment Inventory Report",
+                "Active Loans Report",
+                "Days Overdue",
+                "Borrower Report",
+                "Loan History Report"
+        );
+        reportComboBox.setPromptText("Select a Report");
+        reportComboBox.setPrefWidth(350);
+        reportComboBox.setOnAction(event -> {
+            String selectedReport = reportComboBox.getValue();
+            generateReport(selectedReport);
+        });
+
+
+        reportDisplayArea = new VBox(10);
+        reportDisplayArea.setPadding(new Insets(15));
+
+        reportsScreen.getChildren().addAll(reportComboBox, reportDisplayArea);
+
+
+    }
+    private void generateReport(String selectedReport) {
+        switch (selectedReport) {
+            case "Equipment Inventory Report":
+                generateEquipmentInventoryReport(); break;
+            case "Active Loans Report":
+                generateActiveLoansReport();
+                break;
+            case "Days Overdue":
+                generateOverdueLoansReport();
+                break;
+        }
+    }
+    private void generateEquipmentInventoryReport() {
+        equipmentReportTable = new TableView<>();
+        equipmentReportTable.setItems(equipmentList);
+        equipmentReportTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+        reportEquipmentIdColumn = new TableColumn<>("Equipment ID");
+        reportEquipmentIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("equipmentId"));
+        reportEquipmentNameColumn = new TableColumn<>("Equipment Name");
+        reportEquipmentNameColumn.setCellValueFactory(
+                new PropertyValueFactory<>("name")
+        );
+
+        reportTypeColumn = new TableColumn<>("Type");
+
+        reportTypeColumn.setCellValueFactory(cellData -> {
+            Equipment equipment = cellData.getValue();
+
+            if (equipment instanceof ElectronicEquipment) {
+                return new SimpleStringProperty("Electronic");
+            } else if (equipment instanceof SportsEquipment) {
+                return new SimpleStringProperty("Sports");
+            }
+
+            return new SimpleStringProperty("Unknown");
+        });
+
+        reportPurchasePriceColumn = new TableColumn<>("Purchase Price");
+        reportPurchasePriceColumn.setCellValueFactory(
+                new PropertyValueFactory<>("purchasePrice")
+        );
+        reportRentalDaysColumn =  new TableColumn<>("Rental Days");
+        reportRentalDaysColumn.setCellValueFactory(
+                new PropertyValueFactory<>("rentalDays")
+        );
+        reportRateColumn =  new TableColumn<>("Rate");
+        reportRateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("rate")
+        );
+        reportAvailabilityColumn =  new TableColumn<>("Availability");
+        reportAvailabilityColumn.setCellValueFactory(cellData ->{
+            Equipment equipment = cellData.getValue();
+            return new SimpleStringProperty(
+                    equipment.isAvailable() ? "Available" : "Unavailable"
+            );
+        });
+
+        equipmentReportTable.getColumns().addAll(
+                reportEquipmentIdColumn,
+                reportEquipmentNameColumn,
+                reportTypeColumn,
+                reportPurchasePriceColumn,
+                reportAvailabilityColumn,
+                reportRentalDaysColumn,
+                reportRateColumn);
+        reportDisplayArea.getChildren().clear();
+        reportDisplayArea.getChildren().add(equipmentReportTable);
+    }
+    private void generateActiveLoansReport() {
+        activeLoansReportTable = new TableView<>();
+        activeLoansReportTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+
+        //Active loans report should only show equipment that has been loaned
+        // out and has not been returned. We use Java Streams to filter the loans
+        List<LoanRecord> activeLoans = loanList.stream()
+                .filter(loan ->
+                        LoanRecord.STATUS_ACTIVE.equals(loan.getStatus()))
+                .toList();
+        activeLoansReportTable.setItems(
+                FXCollections.observableArrayList(activeLoans));
+
+        activeLoanIdColumn =  new TableColumn<>("Loan ID");
+        activeLoanIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanId")
+        );
+        activeBorrowerColumn =  new TableColumn<>("Borrower Name");
+        activeBorrowerColumn.setCellValueFactory(cellData ->{
+            Borrower borrower = cellData.getValue().getBorrower();
+            return new SimpleStringProperty(borrower.getFullName());
+        });
+        activeEquipmentColumn =   new TableColumn<>("Equipment");
+        activeEquipmentColumn.setCellValueFactory(cellData ->{
+            Equipment equipment = cellData.getValue().getEquipment();
+            return new SimpleStringProperty(equipment.getName());
+        });
+        activeLoanDateColumn =   new TableColumn<>("Loan Date");
+        activeLoanDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanDate")
+        );
+        activeDueDateColumn = new TableColumn<>("Due Date");
+        activeDueDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("dueDate")
+        );
+        activeStatusColumn =  new TableColumn<>("Status");
+        activeStatusColumn.setCellValueFactory(cellData -> {
+            LoanRecord loan = cellData.getValue();
+            return new SimpleStringProperty(
+                    loan.getStatus());
+        });
+
+        activeLoansReportTable.getColumns().addAll(
+                activeLoanIdColumn,
+                activeBorrowerColumn,
+                activeEquipmentColumn,
+                activeLoanDateColumn,
+                activeDueDateColumn,
+                activeStatusColumn
+        );
+        reportDisplayArea.getChildren().clear();
+        reportDisplayArea.getChildren().add(activeLoansReportTable);
+    }
+    private void generateOverdueLoansReport() {
+        overdueLoansReportTable = new TableView<>();
+
+        overdueLoansReportTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+        List<LoanRecord> overdueLoans = loanList.stream()
+                .filter(loan ->
+                        LoanRecord.STATUS_ACTIVE.equals(loan.getStatus())
+                                && loan.getDueDate().isBefore(LocalDate.now()))
+                .toList();
+        overdueLoansReportTable.setItems(
+                FXCollections.observableArrayList(overdueLoans));
+        overdueLoanIdColumn = new TableColumn<>("Loan ID");
+        overdueLoanIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanId")
+        );
+        overdueBorrowerColumn = new TableColumn<>("Borrower Name");
+        overdueBorrowerColumn.setCellValueFactory(cellData -> {
+            Borrower borrower = cellData.getValue().getBorrower();
+            return new SimpleStringProperty(borrower.getFullName());
+        });
+        overdueEquipmentColumn = new TableColumn<>("Equipment");
+        overdueEquipmentColumn.setCellValueFactory(cellData -> {
+            Equipment equipment = cellData.getValue().getEquipment();
+            return new SimpleStringProperty(equipment.getName());
+        });
+        overdueLoanDateColumn = new TableColumn<>("Loan Date");
+        overdueLoanDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanDate")
+        );
+        overdueDueDateColumn = new TableColumn<>("Due Date");
+        overdueDueDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("dueDate")
+        );
+        daysOverdueColumn = new TableColumn<>("Days Overdue");
+        daysOverdueColumn.setCellValueFactory(cellData -> {
+            LoanRecord loan = cellData.getValue();
+            long daysOverdue = ChronoUnit.DAYS.between(
+                    loan.getDueDate(),
+                    LocalDate.now());
+            return new SimpleLongProperty(daysOverdue).asObject();
+        });
+        overdueLoansReportTable.getColumns().addAll(
+                overdueLoanIdColumn,
+                overdueBorrowerColumn,
+                overdueEquipmentColumn,
+                overdueLoanDateColumn,
+                overdueDueDateColumn,
+                daysOverdueColumn
+        );
+        reportDisplayArea.getChildren().clear();
+        reportDisplayArea.getChildren().add(overdueLoansReportTable);
     }
 
     public static void main(String[] args) {
