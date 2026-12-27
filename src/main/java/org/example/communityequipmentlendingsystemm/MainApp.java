@@ -76,6 +76,7 @@ public class MainApp extends Application {
     private Label reportsScreenTitle ;
     private ComboBox<String> reportComboBox;
     private VBox reportDisplayArea;
+
     private TableView<Equipment> equipmentReportTable;
     private TableColumn<Equipment, String> reportEquipmentIdColumn;
     private TableColumn<Equipment, String> reportEquipmentNameColumn;
@@ -84,6 +85,7 @@ public class MainApp extends Application {
     private TableColumn<Equipment, String> reportAvailabilityColumn;
     private TableColumn<Equipment, Integer> reportRentalDaysColumn;
     private TableColumn<Equipment, Double> reportRateColumn;
+
     private TableView<LoanRecord> activeLoansReportTable;
     private TableColumn<LoanRecord, String> activeLoanIdColumn;
     private TableColumn<LoanRecord, String> activeBorrowerColumn;
@@ -91,6 +93,7 @@ public class MainApp extends Application {
     private TableColumn<LoanRecord, LocalDate> activeLoanDateColumn;
     private TableColumn<LoanRecord, LocalDate> activeDueDateColumn;
     private TableColumn<LoanRecord, String> activeStatusColumn;
+
     private TableView<LoanRecord> overdueLoansReportTable;
     private TableColumn<LoanRecord, String> overdueLoanIdColumn;
     private TableColumn<LoanRecord, String> overdueBorrowerColumn;
@@ -98,10 +101,20 @@ public class MainApp extends Application {
     private TableColumn<LoanRecord, LocalDate> overdueLoanDateColumn;
     private TableColumn<LoanRecord, LocalDate> overdueDueDateColumn;
     private TableColumn<LoanRecord, Long> daysOverdueColumn;
+
     private TableView<Borrower> borrowerReportTable;
     private TableColumn<Borrower, String> reportBorrowerIdColumn;
     private TableColumn<Borrower, String> reportBorrowerNameColumn;
     private TableColumn<Borrower, String> reportBorrowerPhoneColumn;
+
+    private TableView<LoanRecord> loanHistoryReportTable;
+    private TableColumn<LoanRecord, String> historyLoanIdColumn;
+    private TableColumn<LoanRecord, String> historyBorrowerColumn;
+    private TableColumn<LoanRecord, String> historyEquipmentColumn;
+    private TableColumn<LoanRecord, LocalDate> historyLoanDateColumn;
+    private TableColumn<LoanRecord, LocalDate> historyDueDateColumn;
+    private TableColumn<LoanRecord, LocalDate> historyReturnDateColumn;
+    private TableColumn<LoanRecord, String> historyStatusColumn;
 
     @Override
     public void start(Stage stage) {
@@ -1477,13 +1490,15 @@ public class MainApp extends Application {
             case "Borrower Report":
                 generateBorrowerReport();
                 break;
+            case "Loan History Report":
+                generateLoanHistoryReport(); break;
         }
     }
     private void generateEquipmentInventoryReport() {
         equipmentReportTable = new TableView<>();
         equipmentReportTable.setItems(equipmentList);
         equipmentReportTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
         );
         reportEquipmentIdColumn = new TableColumn<>("Equipment ID");
         reportEquipmentIdColumn.setCellValueFactory(
@@ -1541,7 +1556,7 @@ public class MainApp extends Application {
     private void generateActiveLoansReport() {
         activeLoansReportTable = new TableView<>();
         activeLoansReportTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
         );
 
         //Active loans report should only show equipment that has been loaned
@@ -1597,7 +1612,7 @@ public class MainApp extends Application {
         overdueLoansReportTable = new TableView<>();
 
         overdueLoansReportTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
         );
         List<LoanRecord> overdueLoans = loanList.stream()
                 .filter(loan ->
@@ -1651,7 +1666,7 @@ public class MainApp extends Application {
         borrowerReportTable = new TableView<>();
         borrowerReportTable.setItems(borrowerList);
         borrowerReportTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
         );
         reportBorrowerIdColumn =  new TableColumn<>("Borrower ID");
         reportBorrowerIdColumn.setCellValueFactory(
@@ -1674,6 +1689,55 @@ public class MainApp extends Application {
 
         reportDisplayArea.getChildren().clear();
         reportDisplayArea.getChildren().add(borrowerReportTable);
+    }
+    private void generateLoanHistoryReport(){
+        loanHistoryReportTable = new TableView<>();
+        loanHistoryReportTable.setItems(loanList);
+        loanHistoryReportTable.setColumnResizePolicy(
+               TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
+        );
+        historyLoanIdColumn =  new TableColumn<>("Loan ID");
+        historyLoanIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanId")
+        );
+        historyBorrowerColumn =  new TableColumn<>("Borrower Name");
+        historyBorrowerColumn.setCellValueFactory(cellData ->{
+            Borrower borrower = cellData.getValue().getBorrower();
+            return new SimpleStringProperty(borrower.getFullName());
+        });
+        historyEquipmentColumn =  new TableColumn<>("Equipment");
+        historyEquipmentColumn.setCellValueFactory(cellData ->{
+            Equipment equipment = cellData.getValue().getEquipment();
+            return new SimpleStringProperty(equipment.getName());
+        });
+        historyLoanDateColumn =  new TableColumn<>("Loan Date");
+        historyLoanDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("loanDate")
+        );
+        historyDueDateColumn =  new TableColumn<>("Due Date");
+        historyDueDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("dueDate")
+        );
+        historyReturnDateColumn =  new TableColumn<>("Return Date");
+        historyReturnDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("returnDate")
+        );
+        historyStatusColumn =  new TableColumn<>("Status");
+        historyStatusColumn.setCellValueFactory(
+                new PropertyValueFactory<>("status")
+        );
+
+        loanHistoryReportTable.getColumns().addAll(
+                historyLoanIdColumn,
+                historyBorrowerColumn,
+                historyEquipmentColumn,
+                historyLoanDateColumn,
+                historyDueDateColumn,
+                historyReturnDateColumn,
+                historyStatusColumn
+        );
+        reportDisplayArea.getChildren().clear();
+        reportDisplayArea.getChildren().add(loanHistoryReportTable);
     }
 
 
