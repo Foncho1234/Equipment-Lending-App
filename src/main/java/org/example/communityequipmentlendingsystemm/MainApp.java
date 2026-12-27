@@ -98,6 +98,10 @@ public class MainApp extends Application {
     private TableColumn<LoanRecord, LocalDate> overdueLoanDateColumn;
     private TableColumn<LoanRecord, LocalDate> overdueDueDateColumn;
     private TableColumn<LoanRecord, Long> daysOverdueColumn;
+    private TableView<Borrower> borrowerReportTable;
+    private TableColumn<Borrower, String> reportBorrowerIdColumn;
+    private TableColumn<Borrower, String> reportBorrowerNameColumn;
+    private TableColumn<Borrower, String> reportBorrowerPhoneColumn;
 
     @Override
     public void start(Stage stage) {
@@ -1470,6 +1474,9 @@ public class MainApp extends Application {
             case "Days Overdue":
                 generateOverdueLoansReport();
                 break;
+            case "Borrower Report":
+                generateBorrowerReport();
+                break;
         }
     }
     private void generateEquipmentInventoryReport() {
@@ -1640,6 +1647,35 @@ public class MainApp extends Application {
         reportDisplayArea.getChildren().clear();
         reportDisplayArea.getChildren().add(overdueLoansReportTable);
     }
+    private void generateBorrowerReport(){
+        borrowerReportTable = new TableView<>();
+        borrowerReportTable.setItems(borrowerList);
+        borrowerReportTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+        reportBorrowerIdColumn =  new TableColumn<>("Borrower ID");
+        reportBorrowerIdColumn.setCellValueFactory(
+                new PropertyValueFactory<>("borrowerId")
+        );
+        reportBorrowerNameColumn =  new TableColumn<>("Borrower Name");
+        reportBorrowerNameColumn.setCellValueFactory(
+                new PropertyValueFactory<>("fullName")
+        );
+        reportBorrowerPhoneColumn =  new TableColumn<>("Borrower Phone");
+        reportBorrowerPhoneColumn.setCellValueFactory(
+                new PropertyValueFactory<>("phoneNumber")
+        );
+
+        borrowerReportTable.getColumns().addAll(
+                reportBorrowerIdColumn,
+                reportBorrowerNameColumn,
+                reportBorrowerPhoneColumn
+        );
+
+        reportDisplayArea.getChildren().clear();
+        reportDisplayArea.getChildren().add(borrowerReportTable);
+    }
+
 
     public static void main(String[] args) {
         launch(args);
