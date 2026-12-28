@@ -12,6 +12,7 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -29,7 +30,6 @@ public class MainApp extends Application {
     private ObservableList<Equipment> equipmentList;
     private TableColumn<Equipment, String> idColumn;
     private TableColumn<Equipment, String> nameColumn;
-    private TableColumn<Equipment, String> typeColumn;
     private TableColumn<Equipment, Double> purchasePriceColumn;
     private TableColumn<Equipment, Boolean> availabilityColumn;
     private TableColumn<Equipment, Integer> rentalDaysColumn;
@@ -40,6 +40,11 @@ public class MainApp extends Application {
     private TableColumn<Borrower, String> borrowerIdColumn;
     private TableColumn<Borrower, String> borrowerNameColumn;
     private TableColumn<Borrower, String> borrowerPhoneColumn;
+    private TableColumn<Borrower, String> borrowerStreetAddressColumn;
+    private TableColumn<Borrower, String> borrowerCityColumn;
+    private TableColumn<Borrower, String> borrowerProvinceColumn;
+    private TableColumn<Borrower, String> borrowerPostalCodeColumn;
+
 
     private VBox equipmentDetailsPanel;
     private Button addEquipmentButton;
@@ -314,11 +319,40 @@ public class MainApp extends Application {
         borrowerPhoneColumn.setCellValueFactory(
                 new PropertyValueFactory<>("phoneNumber")
         );
+
+        //Borrower street address column
+        borrowerStreetAddressColumn =  new TableColumn<>("Street Address");
+        borrowerStreetAddressColumn.setCellValueFactory(
+                new PropertyValueFactory<>("streetAddress")
+        );
+
+        //Borrower city column
+        borrowerCityColumn = new TableColumn<>("City");
+        borrowerCityColumn.setCellValueFactory(
+                new PropertyValueFactory<>("city")
+        );
+
+        //Borrower province column
+        borrowerProvinceColumn = new TableColumn<>("Province");
+        borrowerProvinceColumn.setCellValueFactory(
+                new PropertyValueFactory<>("province")
+        );
+
+        //Borrower postal code column
+        borrowerPostalCodeColumn =  new TableColumn<>("Postal Code");
+        borrowerPostalCodeColumn.setCellValueFactory(
+                new PropertyValueFactory<>("postalCode")
+        );
         // Add columns to the table
+
         borrowerTable.getColumns().addAll(
                 borrowerIdColumn,
                 borrowerNameColumn,
-                borrowerPhoneColumn
+                borrowerPhoneColumn,
+                borrowerStreetAddressColumn,
+                borrowerCityColumn,
+                borrowerProvinceColumn,
+                borrowerPostalCodeColumn
         );
         // Connect the table to the ObservableList
         borrowerTable.setItems(borrowerList);
@@ -329,7 +363,7 @@ public class MainApp extends Application {
         }
                // Resize columns to fit available space
         borrowerTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS
         );
         // Add components to the screen
         borrowerScreen.getChildren().addAll(
@@ -340,25 +374,43 @@ public class MainApp extends Application {
     }
     private void loadSampleBorrowers() throws InvalidInputException {
         borrowerList.add(new Borrower(
-                "John Smith", "416-555-0101"));
+                "John Smith", "416-555-0101",
+                "200 King St E", "Toronto",
+                "ON", "M5A 3W8"));
         borrowerList.add(new Borrower(
-                "Mary Johnson", "416-555-0102"
+                "Mary Johnson", "416-555-0102",
+                "111 Wellington St", "Ottawa",
+                "ON", "K1A 1A6"
         ));
         borrowerList.add(new Borrower(
-                "Peter Brown", "416-555-0103"
+                "Peter Brown", "416-555-0103",
+                "100 Queen St N", "Kitchener",
+                "ON", "N2H 2H6"
         ));
     }
     private void addBorrower(){
        Stage addBorrowerStage = new Stage();
        addBorrowerStage.setTitle("Add New Borrower");
        addBorrowerStage.setWidth(400);
-       addBorrowerStage.setHeight(300);
+       addBorrowerStage.setHeight(400);
 
        Label fullNameLabel = new Label("Full Name");
        TextField fullNameField = new TextField();
 
        Label phoneNumberLabel = new Label("Phone Number");
        TextField phoneNumberField = new TextField();
+
+       Label streetAddressLabel = new Label("Street Address");
+       TextField streetAddressField = new TextField();
+
+       Label cityLabel = new Label("City");
+       TextField cityField = new TextField();
+
+       Label provinceLabel = new Label("Province");
+       TextField provinceField = new TextField();
+
+       Label postalCodeLabel = new Label("Postal Code");
+       TextField postalCodeField = new TextField();
 
        Button saveBorrowerBtn = new Button("Save Borrower");
        saveBorrowerBtn.getStyleClass().add("add-button");
@@ -368,8 +420,13 @@ public class MainApp extends Application {
        saveBorrowerBtn.setOnAction(event -> {
            String fullName = fullNameField.getText().trim();
            String phoneNumber = phoneNumberField.getText().trim();
+           String streetAddress = streetAddressField.getText().trim();
+           String city = cityField.getText().trim();
+           String province = provinceField.getText().trim();
+           String postalCode = postalCodeField.getText().trim();
            try{
-               Borrower borrower = new Borrower(fullName, phoneNumber);
+               Borrower borrower = new Borrower(fullName, phoneNumber,
+                       streetAddress, city, province, postalCode);
                borrowerList.add(borrower);
                addBorrowerStage.close();
            }catch(InvalidInputException e){
@@ -395,12 +452,24 @@ public class MainApp extends Application {
        borrowerFormLayout.getChildren().addAll(
                fullNameLabel,
                fullNameField,
+               streetAddressLabel,
+               streetAddressField,
+               cityLabel,
+               cityField,
+               provinceLabel,
+               provinceField,
+               postalCodeLabel,
+               postalCodeField,
                phoneNumberLabel,
                phoneNumberField,
                borrowerFormActions
        );
 
-       Scene scene = new Scene(borrowerFormLayout);
+        ScrollPane scrollPane = new ScrollPane(borrowerFormLayout);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+       Scene scene = new Scene(scrollPane);
        scene.getStylesheets().add(getClass()
                .getResource("/css/style.css").toExternalForm());
        addBorrowerStage.setScene(scene);
@@ -777,7 +846,7 @@ public class MainApp extends Application {
 
         nameColumn = new TableColumn<>("Name");
         nameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
-        typeColumn = new TableColumn<>("Type");
+        TableColumn<Equipment, String> typeColumn = new TableColumn<>("Type");
 
         typeColumn.setCellValueFactory(new PropertyValueFactory<>("type"));
         purchasePriceColumn = new TableColumn<>("Purchase Price");
@@ -1672,19 +1741,41 @@ public class MainApp extends Application {
         reportBorrowerIdColumn.setCellValueFactory(
                 new PropertyValueFactory<>("borrowerId")
         );
-        reportBorrowerNameColumn =  new TableColumn<>("Borrower Name");
+        reportBorrowerNameColumn =  new TableColumn<>("Full Name");
         reportBorrowerNameColumn.setCellValueFactory(
                 new PropertyValueFactory<>("fullName")
         );
-        reportBorrowerPhoneColumn =  new TableColumn<>("Borrower Phone");
+        reportBorrowerPhoneColumn =  new TableColumn<>("Phone Number");
         reportBorrowerPhoneColumn.setCellValueFactory(
                 new PropertyValueFactory<>("phoneNumber")
         );
+        borrowerStreetAddressColumn = new TableColumn<>("Street Address");
+        borrowerStreetAddressColumn.setCellValueFactory(
+                new PropertyValueFactory<>("streetAddress")
+        );
+        borrowerCityColumn =  new TableColumn<>("City");
+        borrowerCityColumn.setCellValueFactory(
+                new PropertyValueFactory<>("city")
+        );
+        borrowerProvinceColumn =   new TableColumn<>("Province");
+        borrowerProvinceColumn.setCellValueFactory(
+                new PropertyValueFactory<>("province")
+        );
+        borrowerPostalCodeColumn =  new TableColumn<>("Postal Code");
+        borrowerPostalCodeColumn.setCellValueFactory(
+                new PropertyValueFactory<>("postalCode")
+        );
 
+
+        //noinspection unchecked
         borrowerReportTable.getColumns().addAll(
                 reportBorrowerIdColumn,
                 reportBorrowerNameColumn,
-                reportBorrowerPhoneColumn
+                reportBorrowerPhoneColumn,
+                borrowerStreetAddressColumn,
+                borrowerCityColumn,
+                borrowerProvinceColumn,
+                borrowerPostalCodeColumn
         );
 
         reportDisplayArea.getChildren().clear();
@@ -1745,6 +1836,7 @@ public class MainApp extends Application {
         launch(args);
     }
 }
+
 
 
 
