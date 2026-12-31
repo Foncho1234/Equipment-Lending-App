@@ -6,6 +6,8 @@ module org.example.communityequipmentlendingsystemm {
     requires com.dlsc.formsfx;
     requires com.fasterxml.jackson.databind;
 
-    opens org.example.communityequipmentlendingsystemm to javafx.fxml;
+   // opens org.example.communityequipmentlendingsystemm to javafx.fxml;
+    opens org.example.communityequipmentlendingsystemm to javafx.fxml, com.fasterxml.jackson.databind;
+
     exports org.example.communityequipmentlendingsystemm;
 }

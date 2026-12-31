@@ -1,5 +1,8 @@
 package org.example.communityequipmentlendingsystemm;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class Borrower {
     private static int idCounter = 100;
     private final String borrowerId;
@@ -10,7 +13,46 @@ public class Borrower {
     private String province;
     private String postalCode;
 
-    public Borrower( String fullName, String phoneNumber,
+
+    public Borrower(String fullName, String phoneNumber,
+                    String streetAddress, String city,
+                    String province, String postalCode) throws InvalidInputException {
+
+        this("BW-" + idCounter++, fullName, phoneNumber,
+                streetAddress, city, province, postalCode);
+    }
+    @JsonCreator
+    public Borrower(
+            @JsonProperty("borrowerId") String borrowerId,
+            @JsonProperty("fullName") String fullName,
+            @JsonProperty("phoneNumber") String phoneNumber,
+            @JsonProperty("streetAddress") String streetAddress,
+            @JsonProperty("city") String city,
+            @JsonProperty("province") String province,
+            @JsonProperty("postalCode") String postalCode) throws InvalidInputException {
+
+        if (borrowerId == null || !borrowerId.matches("^BW-\\d+$")) {
+            throw new InvalidInputException("Invalid borrower ID.");
+        }
+        this.borrowerId = borrowerId;
+        int existingId = Integer.parseInt(borrowerId.substring(3));
+        idCounter = Math.max(idCounter, existingId + 1);
+        if(fullName == null || phoneNumber == null ||
+                streetAddress == null || city == null ||
+                province == null || postalCode == null ||
+                fullName.isBlank() || phoneNumber.isBlank() ||
+                streetAddress.isBlank() || city.isBlank() ||
+                province.isBlank() || postalCode.isBlank()){
+            throw new InvalidInputException();
+        }
+        setFullName(fullName);
+        setPhoneNumber(phoneNumber);
+        setStreetAddress(streetAddress);
+        setCity(city);
+        setProvince(province);
+        setPostalCode(postalCode);
+    }
+    /*public Borrower( String fullName, String phoneNumber,
                      String streetAddress, String city, String province, String postalCode) throws InvalidInputException {
 
         if(fullName == null || phoneNumber == null ||
@@ -28,7 +70,7 @@ public class Borrower {
         setProvince(province);
         setPostalCode(postalCode);
         this.borrowerId = "BW-" + idCounter++;
-    }
+    }*/
     public String getBorrowerId() {
         return borrowerId;
     }

@@ -13,6 +13,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
+import java.io.File;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -120,6 +121,9 @@ public class MainApp extends Application {
     private TableColumn<LoanRecord, LocalDate> historyDueDateColumn;
     private TableColumn<LoanRecord, LocalDate> historyReturnDateColumn;
     private TableColumn<LoanRecord, String> historyStatusColumn;
+
+    private final File borrowerFile = new File("data/borrowers.json");
+    private final JsonFileManager jsonFileManager = new JsonFileManager();
 
     @Override
     public void start(Stage stage) {
@@ -357,7 +361,13 @@ public class MainApp extends Application {
         // Connect the table to the ObservableList
         borrowerTable.setItems(borrowerList);
         try{
-            loadSampleBorrowers();
+
+            if (borrowerFile.exists()) {
+                // Load existing borrowers
+                borrowerList.setAll(jsonFileManager.loadBorrowers(borrowerFile));
+            } else {
+                loadSampleBorrowers();
+            }
         }catch(InvalidInputException e){
             e.printStackTrace();
         }
@@ -387,6 +397,7 @@ public class MainApp extends Application {
                 "100 Queen St N", "Kitchener",
                 "ON", "N2H 2H6"
         ));
+        jsonFileManager.saveBorrowers(borrowerList, borrowerFile);
     }
     private void addBorrower(){
        Stage addBorrowerStage = new Stage();
@@ -428,6 +439,8 @@ public class MainApp extends Application {
                Borrower borrower = new Borrower(fullName, phoneNumber,
                        streetAddress, city, province, postalCode);
                borrowerList.add(borrower);
+               //Save updated borrower list to JSON
+               jsonFileManager.saveBorrowers(borrowerList, borrowerFile);
                addBorrowerStage.close();
            }catch(InvalidInputException e){
                Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -492,6 +505,22 @@ public class MainApp extends Application {
             TextField phoneNumberField = new TextField();
             phoneNumberField.setText(selectedBorrower.getPhoneNumber());
 
+            Label streetAddressLabel = new Label("Street Address");
+            TextField streetAddressField = new TextField();
+            streetAddressField.setText(selectedBorrower.getStreetAddress());
+
+            Label cityLabel = new Label("City");
+            TextField cityField = new TextField();
+            cityField.setText(selectedBorrower.getCity());
+
+            Label provinceLabel = new Label("Province");
+            TextField provinceField = new TextField();
+            provinceField.setText(selectedBorrower.getProvince());
+
+            Label postalCodeLabel = new Label("Postal Code");
+            TextField postalCodeField = new TextField();
+            postalCodeField.setText(selectedBorrower.getPostalCode());
+
             VBox editFormLayout = new VBox(15);
             editFormLayout.setPadding(new Insets(20));
 
@@ -513,14 +542,27 @@ public class MainApp extends Application {
                     editFormTitle,
                     fullNameLabel, fullNameField,
                     phoneNumberLabel, phoneNumberField,
+                    streetAddressLabel, streetAddressField,
+                    cityLabel, cityField, provinceLabel,
+                    provinceField, postalCodeLabel, postalCodeField,
                     editFormButtons);
 
             saveButton.setOnAction(event -> {
                 try{
                     String name = fullNameField.getText().trim();
                     String phoneNumber = phoneNumberField.getText().trim();
+                    String streetAddress = streetAddressField.getText().trim();
+                    String city = cityField.getText().trim();
+                    String province = provinceField.getText().trim();
+                    String postalCode = postalCodeField.getText().trim();
                     selectedBorrower.setFullName(name);
                     selectedBorrower.setPhoneNumber(phoneNumber);
+                    selectedBorrower.setStreetAddress(streetAddress);
+                    selectedBorrower.setCity(city);
+                    selectedBorrower.setProvince(province);
+                    selectedBorrower.setPostalCode(postalCode);
+                    //Save updated borrower information
+                    jsonFileManager.saveBorrowers(borrowerList, borrowerFile);
 
                     borrowerTable.refresh();
                     borrowerTable.getSelectionModel()
@@ -541,7 +583,10 @@ public class MainApp extends Application {
 
             cancelButton.setOnAction(event -> editBorrowerStage.close());
 
-            Scene editFormScene = new Scene(editFormLayout);
+            ScrollPane scrollPane = new ScrollPane(editFormLayout);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+            Scene editFormScene = new Scene(scrollPane);
             editFormScene.getStylesheets().add(
                     getClass().getResource("/css/style.css")
                             .toExternalForm());
@@ -587,6 +632,8 @@ public class MainApp extends Application {
         Optional<ButtonType> result = confirmation.showAndWait();
         if(result.isPresent() && result.get() == ButtonType.OK){
             borrowerList.remove(selectedBorrower);
+            //Save updated borroweer list to JSON
+            jsonFileManager.saveBorrowers(borrowerList, borrowerFile);
             borrowerTable.getSelectionModel().clearSelection();
 
             Alert success = new Alert(Alert.AlertType.INFORMATION);
