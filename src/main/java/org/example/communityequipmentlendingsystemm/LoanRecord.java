@@ -1,5 +1,8 @@
 package org.example.communityequipmentlendingsystemm;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
@@ -23,6 +26,37 @@ public class LoanRecord {
         this.equipment = equipment;
         this.borrower = borrower;
         this.loanId = "LN-" + loanCounter++;
+    }
+
+    @JsonCreator
+    public LoanRecord(
+            @JsonProperty("loanId") String loanId,
+            @JsonProperty("loanDate") LocalDate loanDate,
+            @JsonProperty("dueDate") LocalDate dueDate,
+            @JsonProperty("returnDate") LocalDate returnDate,
+            @JsonProperty("status") String status,
+            @JsonProperty("equipment") Equipment equipment,
+            @JsonProperty("borrower") Borrower borrower) {
+        if (loanId == null || !loanId.matches("^LN-\\d+$")) {
+            throw new IllegalArgumentException("Invalid loan ID");
+        }
+
+        if (equipment == null || borrower == null) {
+            throw new IllegalArgumentException("Equipment or borrower cannot be null");
+        }
+
+        this.loanId = loanId;
+        this.loanDate = loanDate;
+        this.dueDate = dueDate;
+        this.returnDate = returnDate;
+        this.status = status;
+        this.equipment = equipment;
+        this.borrower = borrower;
+
+// Update the counter to avoid generating duplicate loan IDs
+        int idNumber = Integer.parseInt(loanId.substring(3));
+        loanCounter = Math.max(loanCounter, idNumber + 1);
+
     }
     public String getLoanId() {
         return loanId;

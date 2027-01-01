@@ -124,6 +124,7 @@ public class MainApp extends Application {
 
     private final File borrowerFile = new File("data/borrowers.json");
     private final File equipmentFile = new File("data/equipments.json");
+    private final File loanFile = new File("data/loans.json");
     private final JsonFileManager jsonFileManager = new JsonFileManager();
 
     @Override
@@ -666,6 +667,25 @@ public class MainApp extends Application {
         loanList = FXCollections.observableArrayList();
         loanTable = new TableView<>();
         loanTable.setItems(loanList);
+        if (loanFile.exists() && loanFile.length() > 0) {
+            List<LoanData> savedLoans = jsonFileManager.loadLoans(loanFile);
+
+            for (LoanData data : savedLoans) {
+                Equipment equipment = equipmentList.stream()
+                        .filter(e -> e.getEquipmentId().equals(data.getEquipmentId()))
+                        .findFirst()
+                        .orElse(null);
+
+                Borrower borrower = borrowerList.stream()
+                        .filter(b -> b.getBorrowerId().equals(data.getBorrowerId()))
+                        .findFirst()
+                        .orElse(null);
+
+                if (equipment != null && borrower != null) {
+                    loanList.add(data.toLoanRecord(equipment, borrower));
+                }
+            }
+        }
         loanTable.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY);
 
@@ -783,6 +803,9 @@ public class MainApp extends Application {
                 String message = loanRecord.createLoan();
                 loanList.add(loanRecord);
 
+                jsonFileManager.saveLoans(loanList, loanFile);
+                jsonFileManager.saveEquipments(equipmentList, equipmentFile);
+
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
                 alert.getDialogPane().getStylesheets().add(
                         getClass().getResource("/css/style.css").toExternalForm()
@@ -828,7 +851,12 @@ public class MainApp extends Application {
         }
         try{
             String message = selectedLoan.closeLoan();
+
+            jsonFileManager.saveLoans(loanList, loanFile);
+            jsonFileManager.saveEquipments(equipmentList, equipmentFile);
+
             loanTable.refresh();
+            equipmentTable.refresh();
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.getDialogPane().getStylesheets().add(getClass().
                     getResource("/css/style.css").toExternalForm());
