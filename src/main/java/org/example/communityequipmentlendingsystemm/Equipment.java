@@ -1,5 +1,24 @@
 package org.example.communityequipmentlendingsystemm;
 
+
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.PROPERTY,
+        property = "type"
+)
+@JsonSubTypes({
+        @JsonSubTypes.Type(
+                value = ElectronicEquipment.class,
+                name = "Electronic Equipment"
+        ),
+        @JsonSubTypes.Type(
+                value = SportsEquipment.class,
+                name = "Sports Equipment"
+        )
+})
 abstract class Equipment {
     private static int equipmentCounter = 100;
     private final String equipmentId;  // Should be in the format EQ-123
@@ -11,14 +30,35 @@ abstract class Equipment {
     private double rate;
     private boolean isAvailable;
 
-    public Equipment(String name, double purchasePrice,
-                     boolean isAvailable, int rentalDays, double rate) throws InvalidInputException {
+    public Equipment(String name, double purchasePrice, boolean isAvailable, int rentalDays,
+                     double rate) throws InvalidInputException{
+        this.equipmentId = "EQ-" + equipmentCounter++;
         setName(name);
         setPurchasePrice(purchasePrice);
         this.isAvailable = isAvailable;
         setRentalDays(rentalDays);
         setRate(rate);
-        this.equipmentId = "EQ-" + equipmentCounter++;
+    }
+
+    public Equipment(
+            String name,
+            double purchasePrice,
+            boolean isAvailable,
+            int rentalDays,
+            double rate,
+             String equipmentId) throws InvalidInputException {
+        if(equipmentId == null || !equipmentId.matches("^EQ-\\d+$")){
+            throw new InvalidInputException("Invalid equipment ID.");
+        }
+        this.equipmentId = equipmentId;
+        int existingId =
+                Integer.parseInt(equipmentId.substring(3));
+        equipmentCounter = Math.max(equipmentCounter, existingId + 1);
+        setName(name);
+        setPurchasePrice(purchasePrice);
+        this.isAvailable = isAvailable;
+        setRentalDays(rentalDays);
+        setRate(rate);
     }
     public String getEquipmentId() {
         return equipmentId;

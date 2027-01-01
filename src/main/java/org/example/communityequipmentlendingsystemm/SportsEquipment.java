@@ -1,5 +1,8 @@
 package org.example.communityequipmentlendingsystemm;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class SportsEquipment extends Equipment /*implements Borrowable*/ {
     private String sportsCategory;
     private int recommendedAge;
@@ -11,6 +14,20 @@ public class SportsEquipment extends Equipment /*implements Borrowable*/ {
         setRecommendedAge(recommendedAge);
     }
 
+    @JsonCreator
+    public SportsEquipment(
+            @JsonProperty("name") String name,
+            @JsonProperty("purchasePrice") double purchasePrice,
+            @JsonProperty("isAvailable") boolean isAvailable,
+            @JsonProperty("rentalDays") int rentalDays,
+            @JsonProperty("rate") double rate,
+            @JsonProperty("sportsCategory") String sportsCategory,
+            @JsonProperty("recommendedAge") int recommendedAge,
+            @JsonProperty("equipmentId") String equipmentId) throws InvalidInputException{
+        super(name, purchasePrice, isAvailable, rentalDays, rate, equipmentId);
+        setSportsCategory(sportsCategory);
+        setRecommendedAge(recommendedAge);
+    }
     public String getSportsCategory() {
         return sportsCategory;
     }

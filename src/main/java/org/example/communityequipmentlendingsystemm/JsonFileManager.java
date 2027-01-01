@@ -28,4 +28,29 @@ public class JsonFileManager {
             return new ArrayList<>();
         }
     }
+    public void saveEquipments(List<Equipment> equipments, File file) {
+        try {
+            File parent = file.getParentFile();
+
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+
+            objectMapper.writeValue(file, equipments);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+    public List<Equipment> loadEquipments(File file) {
+        try{
+            return objectMapper.readValue(
+                    file,
+                    new TypeReference<List<Equipment>>() {}
+            );
+        }catch(IOException e){
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
 }

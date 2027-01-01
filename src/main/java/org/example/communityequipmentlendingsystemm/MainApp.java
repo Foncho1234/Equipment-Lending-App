@@ -123,6 +123,7 @@ public class MainApp extends Application {
     private TableColumn<LoanRecord, String> historyStatusColumn;
 
     private final File borrowerFile = new File("data/borrowers.json");
+    private final File equipmentFile = new File("data/equipments.json");
     private final JsonFileManager jsonFileManager = new JsonFileManager();
 
     @Override
@@ -883,7 +884,18 @@ public class MainApp extends Application {
         equipmentList = FXCollections.observableArrayList();
         equipmentTable.setItems(equipmentList);
         try {
-            loadSampleEquipment();
+            if (equipmentFile.exists() && equipmentFile.length() > 0) {
+
+                // Load previously saved equipment
+                equipmentList.setAll(
+                        jsonFileManager.loadEquipments(equipmentFile));
+
+            } else {
+
+                // Load sample equipment if file is missing or empty
+                loadSampleEquipment();
+            }
+
         } catch (InvalidInputException e) {
             e.printStackTrace();
         }
@@ -895,7 +907,18 @@ public class MainApp extends Application {
         nameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
         TableColumn<Equipment, String> typeColumn = new TableColumn<>("Type");
 
-        typeColumn.setCellValueFactory(new PropertyValueFactory<>("type"));
+        typeColumn.setCellValueFactory(cellData -> {
+
+            Equipment equipment = cellData.getValue();
+
+            if (equipment instanceof ElectronicEquipment) {
+                return new SimpleStringProperty("Electronic");
+            } else if (equipment instanceof SportsEquipment) {
+                return new SimpleStringProperty("Sports");
+            }
+
+            return new SimpleStringProperty("Unknown");
+        });
         purchasePriceColumn = new TableColumn<>("Purchase Price");
         purchasePriceColumn.setCellValueFactory(new PropertyValueFactory<>("purchasePrice"));
         purchasePriceColumn.setCellFactory(column ->
@@ -989,6 +1012,7 @@ public class MainApp extends Application {
                 3, 0.02, "Team Sport", 1
         );
         equipmentList.add(football);
+        jsonFileManager.saveEquipments(equipmentList, equipmentFile);
     }
     private void displayEquipmentDetails(Equipment equipment) {
 
@@ -1142,7 +1166,7 @@ public class MainApp extends Application {
                     }
                 });
         // Save button
-        saveButton.setOnAction(e -> {
+        /*saveButton.setOnAction(e -> {
             Equipment selectedEquipment =
                     equipmentTable.getSelectionModel().getSelectedItem();
             try {
@@ -1241,6 +1265,114 @@ public class MainApp extends Application {
                 alert.setContentText(
                         "Please enter valid numeric values."
                 );
+                alert.showAndWait();
+            }
+        });*/
+        saveButton.setOnAction(e -> {
+            try {
+                // STEP 1: Retrieve common field values
+                String name = equipNameField.getText().trim();
+
+                double purchasePrice = Double.parseDouble(
+                        purchasePriceField.getText().trim());
+
+                int rentalDays = Integer.parseInt(
+                        rentalDaysField.getText().trim());
+
+                double rate = Double.parseDouble(
+                        rentalRateField.getText().trim()) / 100;
+
+                boolean available = availabilityBox.isSelected();
+
+                // STEP 2: Identify the selected equipment type
+                String selectedType = equipmentComboBox.getValue();
+
+                if (selectedType == null) {
+                    throw new InvalidInputException(
+                            "Please select an equipment type.");
+                }
+
+                // STEP 3: Retrieve equipment-specific values
+                Equipment newEquipment;
+
+                if (selectedType.equals("Electronic Equipment")) {
+
+                    double powerRating = Double.parseDouble(
+                            powerField.getText().trim());
+
+                    boolean warranty = warrantyBox.isSelected();
+
+                    newEquipment = new ElectronicEquipment(
+                            name,
+                            purchasePrice,
+                            available,
+                            rate,
+                            rentalDays,
+                            powerRating,
+                            warranty
+                    );
+
+                } else if (selectedType.equals("Sports Equipment")) {
+
+                    String sportsCategory =
+                            sportsCategoryField.getText().trim();
+
+                    int recommendedAge = Integer.parseInt(
+                            ageField.getText().trim());
+
+                    newEquipment = new SportsEquipment(
+                            name,
+                            purchasePrice,
+                            available,
+                            rentalDays,
+                            rate,
+                            sportsCategory,
+                            recommendedAge
+                    );
+
+                } else {
+                    throw new InvalidInputException(
+                            "Invalid equipment type selected.");
+                }
+
+                // STEP 4: Add the new equipment to the list
+                equipmentList.add(newEquipment);
+
+                // STEP 5: Save the updated list to JSON
+                jsonFileManager.saveEquipments(
+                        equipmentList, equipmentFile);
+
+                // STEP 6: Refresh the table and display the new equipment
+                equipmentTable.refresh();
+
+                equipmentTable.getSelectionModel().select(newEquipment);
+
+                displayEquipmentDetails(newEquipment);
+
+                // STEP 7: Close the add form
+                addEquipmentStage.close();
+
+            } catch (InvalidInputException ex) {
+
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm());
+                alert.getDialogPane().getStyleClass().add("warning");
+                alert.setTitle("Invalid Equipment Details");
+                alert.setHeaderText("Equipment validation failed");
+                alert.setContentText(ex.getMessage());
+                alert.showAndWait();
+
+            } catch (NumberFormatException ex) {
+
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm());
+                alert.getDialogPane().getStyleClass().add("warning");
+                alert.setTitle("Invalid Number");
+                alert.setHeaderText("Please check your numeric entries");
+                alert.setContentText(
+                        "Please enter valid numeric values.");
                 alert.showAndWait();
             }
         });
@@ -1437,7 +1569,10 @@ public class MainApp extends Application {
                         sports.setRecommendedAge(recommendedAge);
                     }
 
-                    // STEP 5: Refresh the table and details
+                    // STEP 5: Save updated equipment to JSON
+                    jsonFileManager.saveEquipments(equipmentList, equipmentFile);
+
+                    // STEP 6: Refresh the table and details
                     equipmentTable.refresh();
 
                     equipmentTable.getSelectionModel()
@@ -1445,7 +1580,7 @@ public class MainApp extends Application {
 
                     displayEquipmentDetails(selectedEquipment);
 
-                    // STEP 6: Close the form
+                    // STEP 7: Close the form
                     editEquipmentStage.close();
 
                 } catch (InvalidInputException ex) {
@@ -1532,7 +1667,7 @@ public class MainApp extends Application {
                         + selectedEquipment.getName() + "?"
         );
         Optional<ButtonType> result = confirmation.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+    /*    if (result.isPresent() && result.get() == ButtonType.OK) {
             equipmentList.remove(selectedEquipment);
             equipmentTable.getSelectionModel().clearSelection();
 
@@ -1543,6 +1678,39 @@ public class MainApp extends Application {
             Alert success = new Alert(Alert.AlertType.INFORMATION);
             success.getDialogPane().getStylesheets().add(getClass().
                     getResource("/css/style.css").toExternalForm());
+            success.getDialogPane().getStyleClass().add("success");
+
+            success.setTitle("Deletion Successful");
+            success.setHeaderText("Equipment Deleted");
+
+            success.setContentText(
+                    selectedEquipment.getName()
+                            + " has been successfully deleted."
+            );
+
+            success.showAndWait();
+        }*/
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+
+            // STEP 1: Remove equipment from the list
+            equipmentList.remove(selectedEquipment);
+
+            // STEP 2: Save updated list to JSON
+            jsonFileManager.saveEquipments(equipmentList, equipmentFile);
+
+            // STEP 3: Clear table selection
+            equipmentTable.getSelectionModel().clearSelection();
+
+            // STEP 4: Clear equipment details
+            equipmentDetailsPanel.getChildren().clear();
+            equipmentDetailsPanel.getChildren().add(
+                    new Label("Select equipment to view details.")
+            );
+
+            // STEP 5: Display success message
+            Alert success = new Alert(Alert.AlertType.INFORMATION);
+            success.getDialogPane().getStylesheets().add(
+                    getClass().getResource("/css/style.css").toExternalForm());
             success.getDialogPane().getStyleClass().add("success");
 
             success.setTitle("Deletion Successful");
