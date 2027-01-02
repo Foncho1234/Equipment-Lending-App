@@ -14,6 +14,7 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
 import java.io.File;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -46,8 +47,14 @@ public class MainApp extends Application {
     private TableColumn<Borrower, String> borrowerProvinceColumn;
     private TableColumn<Borrower, String> borrowerPostalCodeColumn;
 
+    private Label equipmentCountLabel;
+    private Label borrowerCountLabel;
+    private Label activeLoanCountLabel;
 
     private VBox equipmentDetailsPanel;
+    private  VBox vBoxEquipment;
+    private VBox vBoxBorrower;
+    private VBox vBoxLoan;
     private Button addEquipmentButton;
     private Button editEquipmentButton;
     private Button deleteEquipmentButton;
@@ -126,6 +133,7 @@ public class MainApp extends Application {
     private final File equipmentFile = new File("data/equipments.json");
     private final File loanFile = new File("data/loans.json");
     private final JsonFileManager jsonFileManager = new JsonFileManager();
+    private final EquipmentDAO equipmentDAO = new EquipmentDAO();
 
     @Override
     public void start(Stage stage) {
@@ -151,13 +159,13 @@ public class MainApp extends Application {
         hBox.setAlignment(Pos.CENTER);
         root.setTop(hBox);
 
-        Label equipment = new Label("120");
-        Label borrower = new Label("45");
-        Label loan = new Label("18");
+        equipmentCountLabel = new Label("0");
+        borrowerCountLabel = new Label("0");
+        activeLoanCountLabel = new Label("0");
 
-        VBox vBoxEquipment = new VBox(equipmentManagement, equipment, equipmentDescription);
-        VBox vBoxBorrower = new VBox(borrowerManagement, borrower, borrowerDescription);
-        VBox vBoxLoan = new VBox(loanManagement, loan, loanDescription);
+        vBoxEquipment = new VBox(equipmentManagement, equipmentCountLabel, equipmentDescription);
+        vBoxBorrower = new VBox(borrowerManagement, borrowerCountLabel, borrowerDescription);
+        vBoxLoan = new VBox(loanManagement, activeLoanCountLabel, loanDescription);
         HBox hBoxDashboard = new HBox(20, vBoxEquipment, vBoxBorrower, vBoxLoan);
         hBoxDashboard.setPadding(new Insets(15));
         hBoxDashboard.setAlignment(Pos.TOP_CENTER);
@@ -180,7 +188,7 @@ public class MainApp extends Application {
         vBoxEquipment.setAlignment(Pos.CENTER);
         vBoxEquipment.getStyleClass().add("dashboard-card");
         equipmentManagement.getStyleClass().add("card-title");
-        equipment.getStyleClass().add("card-value");
+        equipmentCountLabel.getStyleClass().add("card-value");
         equipmentDescription.getStyleClass().add("card-description");
 
         vBoxBorrower.setSpacing(10);
@@ -188,7 +196,7 @@ public class MainApp extends Application {
         vBoxBorrower.setAlignment(Pos.CENTER);
         vBoxBorrower.getStyleClass().add("dashboard-card");
         borrowerManagement.getStyleClass().add("card-title");
-        borrower.getStyleClass().add("card-value");
+        borrowerCountLabel.getStyleClass().add("card-value");
         borrowerDescription.getStyleClass().add("card-description");
 
         vBoxLoan.setSpacing(10);
@@ -196,7 +204,7 @@ public class MainApp extends Application {
         vBoxLoan.setAlignment(Pos.CENTER);
         vBoxLoan.getStyleClass().add("dashboard-card");
         loanManagement.getStyleClass().add("card-title");
-        loan.getStyleClass().add("card-value");
+        activeLoanCountLabel.getStyleClass().add("card-value");
         loanDescription.getStyleClass().add("card-description");
 
         //side navbar
@@ -246,6 +254,7 @@ public class MainApp extends Application {
         createBorrowerScreen();
         createLoanScreen();
         createReportsScreen();
+        updateDashboardCounts();
 
         root.setLeft(sidebar);
         Scene scene = new Scene(root);
@@ -279,6 +288,11 @@ public class MainApp extends Application {
 
         // Navigation
         borrowerManageButton.setOnAction(event -> {
+            root.setCenter(borrowerScreen);
+            setActiveButton(borrowerManageButton);
+        });
+
+        vBoxBorrower.setOnMouseClicked(event -> {
             root.setCenter(borrowerScreen);
             setActiveButton(borrowerManageButton);
         });
@@ -663,6 +677,11 @@ public class MainApp extends Application {
             setActiveButton(loanManageButton);
         });
 
+        vBoxLoan.setOnMouseClicked(event -> {
+            root.setCenter(loanScreen);
+            setActiveButton(loanManageButton);
+        });
+
         //Create the loan table
         loanList = FXCollections.observableArrayList();
         loanTable = new TableView<>();
@@ -892,6 +911,11 @@ public class MainApp extends Application {
             setActiveButton(equipmentManageButton);
         });
 
+        vBoxEquipment.setOnMouseClicked(event -> {
+            root.setCenter(equipmentScreen);
+            setActiveButton(equipmentManageButton);
+        });
+
         addEquipmentButton = new Button("Add Equipment");
         addEquipmentButton.setOnAction(event -> addEquipment());
         addEquipmentButton.getStyleClass().add("add-button");
@@ -911,7 +935,7 @@ public class MainApp extends Application {
         equipmentTable = new TableView<>();
         equipmentList = FXCollections.observableArrayList();
         equipmentTable.setItems(equipmentList);
-        try {
+        /*try {
             if (equipmentFile.exists() && equipmentFile.length() > 0) {
 
                 // Load previously saved equipment
@@ -925,6 +949,12 @@ public class MainApp extends Application {
             }
 
         } catch (InvalidInputException e) {
+            e.printStackTrace();
+        }*/
+        try {
+            equipmentList.setAll(equipmentDAO.getAllEquipment());
+
+        } catch (SQLException | InvalidInputException e) {
             e.printStackTrace();
         }
 
@@ -1330,6 +1360,8 @@ public class MainApp extends Application {
 
                     boolean warranty = warrantyBox.isSelected();
 
+                    String equipmentId = equipmentDAO.generateNextEquipmentId();
+
                     newEquipment = new ElectronicEquipment(
                             name,
                             purchasePrice,
@@ -1337,7 +1369,8 @@ public class MainApp extends Application {
                             rate,
                             rentalDays,
                             powerRating,
-                            warranty
+                            warranty,
+                            equipmentId
                     );
 
                 } else if (selectedType.equals("Sports Equipment")) {
@@ -1348,6 +1381,8 @@ public class MainApp extends Application {
                     int recommendedAge = Integer.parseInt(
                             ageField.getText().trim());
 
+                    String equipmentId = equipmentDAO.generateNextEquipmentId();
+
                     newEquipment = new SportsEquipment(
                             name,
                             purchasePrice,
@@ -1355,7 +1390,8 @@ public class MainApp extends Application {
                             rentalDays,
                             rate,
                             sportsCategory,
-                            recommendedAge
+                            recommendedAge,
+                            equipmentId
                     );
 
                 } else {
@@ -1364,7 +1400,11 @@ public class MainApp extends Application {
                 }
 
                 // STEP 4: Add the new equipment to the list
+                // STEP 4a: Save equipment to SQLite
+                equipmentDAO.addEquipment(newEquipment);
+                // STEP 4b: Add equipment to the observable list
                 equipmentList.add(newEquipment);
+                updateDashboardCounts();
 
                 // STEP 5: Save the updated list to JSON
                 jsonFileManager.saveEquipments(
@@ -1402,6 +1442,15 @@ public class MainApp extends Application {
                 alert.setContentText(
                         "Please enter valid numeric values.");
                 alert.showAndWait();
+            } catch (SQLException ex) {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm());
+                alert.getDialogPane().getStyleClass().add("warning");
+                alert.setTitle("Database Error");
+                alert.setHeaderText("Unable to Save Equipment");
+                alert.setContentText(ex.getMessage());
+                alert.showAndWait();
             }
         });
 
@@ -1423,7 +1472,6 @@ public class MainApp extends Application {
 
     }
     private void editEquipment() {
-
         // Get the selected equipment
         Equipment selectedEquipment =
                 equipmentTable.getSelectionModel().getSelectedItem();
@@ -1546,8 +1594,7 @@ public class MainApp extends Application {
                     double rate = Double.parseDouble(
                             rentalRateField.getText().trim()) / 100;
 
-                    boolean available =
-                            availableCheckBox.isSelected();
+                    boolean available = availableCheckBox.isSelected();
 
                     // STEP 2: Retrieve equipment-specific values
                     double powerRating = 0;
@@ -1565,47 +1612,69 @@ public class MainApp extends Application {
 
                     } else if (selectedEquipment instanceof SportsEquipment) {
 
-                        sportsCategory =
-                                sportsCategoryField.getText().trim();
+                        sportsCategory = sportsCategoryField.getText().trim();
 
                         recommendedAge = Integer.parseInt(
                                 ageField.getText().trim());
                     }
 
-                    // STEP 3: Update common properties
+                    // STEP 3: Create a temporary equipment object
+                    Equipment updatedEquipment;
+
+                    if (selectedEquipment instanceof ElectronicEquipment electronic) {
+
+                        updatedEquipment = new ElectronicEquipment(
+                                name,
+                                purchasePrice,
+                                available,
+                                rate,
+                                rentalDays,
+                                powerRating,
+                                warranty,
+                                electronic.getEquipmentId()
+                        );
+
+                    } else if (selectedEquipment instanceof SportsEquipment sports) {
+
+                        updatedEquipment = new SportsEquipment(
+                                name,
+                                purchasePrice,
+                                available,
+                                rentalDays,
+                                rate,
+                                sportsCategory,
+                                recommendedAge,
+                                sports.getEquipmentId()
+                        );
+
+                    } else {
+                        throw new InvalidInputException("Unknown equipment type.");
+                    }
+
+                    // STEP 4: Update SQLite first
+                    equipmentDAO.updateEquipment(updatedEquipment);
+
+                    // STEP 5: Update the existing object after successful DB update
                     selectedEquipment.setName(name);
                     selectedEquipment.setPurchasePrice(purchasePrice);
                     selectedEquipment.setRentalDays(rentalDays);
                     selectedEquipment.setRate(rate);
                     selectedEquipment.setAvailable(available);
 
-                    // STEP 4: Update specific properties
-                    if (selectedEquipment instanceof ElectronicEquipment) {
-
-                        ElectronicEquipment electronic =
-                                (ElectronicEquipment) selectedEquipment;
-
+                    if (selectedEquipment instanceof ElectronicEquipment electronic) {
                         electronic.setPowerRating(powerRating);
                         electronic.setWarranty(warranty);
 
-                    } else if (selectedEquipment instanceof SportsEquipment) {
-
-                        SportsEquipment sports =
-                                (SportsEquipment) selectedEquipment;
-
+                    } else if (selectedEquipment instanceof SportsEquipment sports) {
                         sports.setSportsCategory(sportsCategory);
                         sports.setRecommendedAge(recommendedAge);
                     }
 
-                    // STEP 5: Save updated equipment to JSON
-                    jsonFileManager.saveEquipments(equipmentList, equipmentFile);
-
-                    // STEP 6: Refresh the table and details
+                    // STEP 6: Refresh the table and dashboard
                     equipmentTable.refresh();
+                    updateDashboardCounts();
 
-                    equipmentTable.getSelectionModel()
-                            .select(selectedEquipment);
-
+                    equipmentTable.getSelectionModel().select(selectedEquipment);
                     displayEquipmentDetails(selectedEquipment);
 
                     // STEP 7: Close the form
@@ -1614,8 +1683,8 @@ public class MainApp extends Application {
                 } catch (InvalidInputException ex) {
 
                     Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.getDialogPane().getStylesheets().add(getClass().
-                            getResource("/css/style.css").toExternalForm());
+                    alert.getDialogPane().getStylesheets().add(
+                            getClass().getResource("/css/style.css").toExternalForm());
                     alert.getDialogPane().getStyleClass().add("warning");
                     alert.setTitle("Invalid Equipment Details");
                     alert.setHeaderText("Equipment validation failed");
@@ -1625,13 +1694,23 @@ public class MainApp extends Application {
                 } catch (NumberFormatException ex) {
 
                     Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.getDialogPane().getStylesheets().add(getClass().
-                            getResource("/css/style.css").toExternalForm());
+                    alert.getDialogPane().getStylesheets().add(
+                            getClass().getResource("/css/style.css").toExternalForm());
                     alert.getDialogPane().getStyleClass().add("warning");
                     alert.setTitle("Invalid Number");
                     alert.setHeaderText("Please check your numeric entries");
-                    alert.setContentText(
-                            "Please enter valid numeric values.");
+                    alert.setContentText("Please enter valid numeric values.");
+                    alert.showAndWait();
+
+                } catch (SQLException ex) {
+
+                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.getDialogPane().getStylesheets().add(
+                            getClass().getResource("/css/style.css").toExternalForm());
+                    alert.getDialogPane().getStyleClass().add("warning");
+                    alert.setTitle("Database Error");
+                    alert.setHeaderText("Unable to Update Equipment");
+                    alert.setContentText(ex.getMessage());
                     alert.showAndWait();
                 }
             });
@@ -1695,61 +1774,55 @@ public class MainApp extends Application {
                         + selectedEquipment.getName() + "?"
         );
         Optional<ButtonType> result = confirmation.showAndWait();
-    /*    if (result.isPresent() && result.get() == ButtonType.OK) {
-            equipmentList.remove(selectedEquipment);
-            equipmentTable.getSelectionModel().clearSelection();
 
-            equipmentDetailsPanel.getChildren().clear();
-            equipmentDetailsPanel.getChildren().add(
-                    new Label("Select equipment to view details.")
-            );
-            Alert success = new Alert(Alert.AlertType.INFORMATION);
-            success.getDialogPane().getStylesheets().add(getClass().
-                    getResource("/css/style.css").toExternalForm());
-            success.getDialogPane().getStyleClass().add("success");
-
-            success.setTitle("Deletion Successful");
-            success.setHeaderText("Equipment Deleted");
-
-            success.setContentText(
-                    selectedEquipment.getName()
-                            + " has been successfully deleted."
-            );
-
-            success.showAndWait();
-        }*/
         if (result.isPresent() && result.get() == ButtonType.OK) {
 
-            // STEP 1: Remove equipment from the list
-            equipmentList.remove(selectedEquipment);
+            try {
+                equipmentDAO.deleteEquipment(
+                        selectedEquipment.getEquipmentId());
 
-            // STEP 2: Save updated list to JSON
-            jsonFileManager.saveEquipments(equipmentList, equipmentFile);
+                equipmentList.remove(selectedEquipment);
 
-            // STEP 3: Clear table selection
-            equipmentTable.getSelectionModel().clearSelection();
+                updateDashboardCounts();
 
-            // STEP 4: Clear equipment details
-            equipmentDetailsPanel.getChildren().clear();
-            equipmentDetailsPanel.getChildren().add(
-                    new Label("Select equipment to view details.")
-            );
+                equipmentTable.getSelectionModel().clearSelection();
 
-            // STEP 5: Display success message
-            Alert success = new Alert(Alert.AlertType.INFORMATION);
-            success.getDialogPane().getStylesheets().add(
-                    getClass().getResource("/css/style.css").toExternalForm());
-            success.getDialogPane().getStyleClass().add("success");
+                equipmentDetailsPanel.getChildren().clear();
+                equipmentDetailsPanel.getChildren().add(
+                        new Label("Select equipment to view details.")
+                );
+                //Display success message
+                Alert success = new Alert(Alert.AlertType.INFORMATION);
+                success.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm());
+                success.getDialogPane().getStyleClass().add("success");
 
-            success.setTitle("Deletion Successful");
-            success.setHeaderText("Equipment Deleted");
+                success.setTitle("Deletion Successful");
+                success.setHeaderText("Equipment Deleted");
 
-            success.setContentText(
-                    selectedEquipment.getName()
-                            + " has been successfully deleted."
-            );
+                success.setContentText(
+                        selectedEquipment.getName()
+                                + " has been successfully deleted."
+                );
 
-            success.showAndWait();
+                success.showAndWait();
+
+            } catch (SQLException ex) {
+                // Display a database error Alert here.
+                Alert error = new Alert(Alert.AlertType.ERROR);
+                error.getDialogPane().getStylesheets().add(
+                        getClass().getResource("/css/style.css").toExternalForm());
+                error.getDialogPane().getStyleClass().add("error");
+
+                error.setTitle("Deletion Failed");
+                error.setHeaderText("Unable to Delete Equipment");
+                error.setContentText(
+                        "The equipment could not be deleted. "
+                                + "It may be associated with an existing loan record."
+                );
+
+                error.showAndWait();
+            }
         }
     }
 
@@ -2072,6 +2145,22 @@ public class MainApp extends Application {
         );
         reportDisplayArea.getChildren().clear();
         reportDisplayArea.getChildren().add(loanHistoryReportTable);
+    }
+
+    private void updateDashboardCounts() {
+
+        equipmentCountLabel.setText(
+                String.valueOf(equipmentList.size()));
+
+        borrowerCountLabel.setText(
+                String.valueOf(borrowerList.size()));
+
+        long activeLoans = loanList.stream()
+                .filter(loan -> LoanRecord.STATUS_ACTIVE.equals(loan.getStatus()))
+                .count();
+
+        activeLoanCountLabel.setText(
+                String.valueOf(activeLoans));
     }
 
 

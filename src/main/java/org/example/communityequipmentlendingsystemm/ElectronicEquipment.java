@@ -72,4 +72,5 @@ public class ElectronicEquipment extends Equipment/* implements Borrowable*/{
                         "Power Rating: %.2f%nWarranty: %b%nRental Fee: %.2f%nDaily Rate: %.2f%n",
                 getEquipmentId(), getName(), getPurchasePrice(), isAvailable(), getRentalDays(), powerRating, warranty, calculateRentalFee(), getRate());
     }
+
 }
